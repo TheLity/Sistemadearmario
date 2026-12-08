@@ -1,0 +1,1769 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<Item class="Folder" referent="RBX1">
+<Properties>
+<string name="Name">SistemaArmarioRoupas</string>
+</Properties>
+<Item class="Folder" referent="RBX2">
+<Properties>
+<string name="Name">1_ReplicatedStorage</string>
+</Properties>
+<Item class="ModuleScript" referent="RBX3">
+<Properties>
+<string name="Name">Config</string>
+<ProtectedString name="Source"><![CDATA[--!nocheck
+--=====================================================================
+-- SISTEMA DE ARMÁRIO DE ROUPAS 3D
+-- Módulo de configuração (ModuleScript)
+-- Local: ReplicatedStorage.SistemaArmarioRoupas.Config
+--
+-- TODO O AJUSTE DO SISTEMA É FEITO AQUI.
+-- Nenhum ID fica espalhado pelos scripts.
+--=====================================================================
+
+local Config = {}
+
+Config.Version = "1.0.0"
+Config.SystemName = "SistemaArmarioRoupas"
+
+--=====================================================================
+-- 1) ORDEM DAS CATEGORIAS NA INTERFACE
+--=====================================================================
+Config.CategoryOrder = { "Head", "Shirts", "Pants" }
+
+--=====================================================================
+-- 2) CATEGORIAS / ITENS / IMAGENS / CÂMERA
+--
+--  * Icon        -> imagem do botão da categoria (troque o rbxassetid)
+--  * Message     -> mensagem exibida ao abrir a categoria
+--  * Items[].Id  -> ID do asset (acessório, camisa ou calça)
+--  * Items[].Name-> nome exibido no card (opcional)
+--  * Camera      -> enquadramento da câmera para essa categoria
+--                   Distance      = distância da câmera ao personagem
+--                   Height        = altura da câmera em relação ao RootPart
+--                   TargetHeight  = altura do ponto que a câmera olha
+--=====================================================================
+Config.Categories = {
+
+	--==================== CABEÇA ====================
+	Head = {
+		DisplayName = "Cabeça",
+		-- IMAGEM DO BOTÃO DA CATEGORIA (substitua pelo seu asset)
+		Icon = "rbxassetid://18686999160",
+		Message = "Escolha um acessório para a cabeça",
+		-- Tipos de asset aceitos pelo servidor nesta categoria
+		-- 8 = Hat, 41..47 = acessórios (cabelo, rosto, pescoço, ombro, frente, costas, cintura)
+		AllowedAssetTypes = { 8, 41, 42, 43, 44, 45, 46, 47 },
+
+		Items = {
+			{ Id = 18686999160,     Name = "Acessório 1" },
+			{ Id = 123884539532785, Name = "Acessório 2" },
+			{ Id = 73829646646342,  Name = "Acessório 3" },
+			{ Id = 129800816563460, Name = "Acessório 4" },
+			{ Id = 115104209457283, Name = "Acessório 5" },
+			{ Id = 10788217931,     Name = "Acessório 6" },
+		},
+
+		Camera = { Distance = 4.8, Height = 4.55, TargetHeight = 4.55 },
+	},
+
+	--==================== CAMISAS ====================
+	Shirts = {
+		DisplayName = "Camisas",
+		-- IMAGEM DO BOTÃO DA CATEGORIA (substitua pelo seu asset)
+		Icon = "rbxassetid://9664959273",
+		Message = "Escolha uma camisa",
+		AllowedAssetTypes = { 11 }, -- 11 = Shirt
+
+		Items = {
+			{ Id = 9664959273, Name = "Camisa" },
+		},
+
+		Camera = { Distance = 7.2, Height = 3.65, TargetHeight = 3.65 },
+	},
+
+	--==================== CALÇAS ====================
+	Pants = {
+		DisplayName = "Calças",
+		-- IMAGEM DO BOTÃO DA CATEGORIA (substitua pelo seu asset)
+		Icon = "rbxassetid://4803058669",
+		Message = "Escolha uma calça",
+		AllowedAssetTypes = { 12 }, -- 12 = Pants
+
+		Items = {
+			{ Id = 4803058669, Name = "Calça" },
+		},
+
+		Camera = { Distance = 7.2, Height = 1.75, TargetHeight = 1.75 },
+	},
+}
+
+--=====================================================================
+-- 3) CÂMERA
+--=====================================================================
+Config.Camera = {
+	-- Enquadramento do corpo inteiro (abertura do armário)
+	FullBody = { Distance = 12.5, Height = 2.95, TargetHeight = 2.95 },
+
+	-- Transições (TweenService)
+	TweenTime = 0.65,
+	TweenStyle = Enum.EasingStyle.Quint,
+	TweenDirection = Enum.EasingDirection.Out,
+
+	-- Campo de visão usado enquanto o armário está aberto
+	FieldOfView = 60,
+}
+
+--=====================================================================
+-- 4) INTERFACE
+--=====================================================================
+Config.UI = {
+	DesignSize = Vector2.new(1280, 800), -- canvas de referência
+	ScaleMin = 0.72,
+	ScaleMax = 1.25,
+
+	Panel = Color3.fromRGB(10, 10, 12),
+	PanelTransparency = 0.62,
+	StrokeTransparency = 0.86,
+	StrokeSelectedTransparency = 0.10,
+
+	Text = Color3.fromRGB(245, 245, 247),
+	TextDim = Color3.fromRGB(186, 186, 192),
+
+	Font = Enum.Font.Gotham,
+	FontMedium = Enum.Font.GothamMedium,
+
+	ToastDuration = 2.8,
+	ToastCooldown = 0.9,
+}
+
+--=====================================================================
+-- 5) MENSAGENS DO SISTEMA
+--=====================================================================
+Config.Messages = {
+	SelectCategory = "Selecione uma categoria",
+	SelectItem = "Selecione um item para visualizar",
+	Equipped = "Item equipado",
+	Unequipped = "Item removido",
+	AllRemoved = "Acessórios removidos",
+	LoadFailed = "Não foi possível carregar este item",
+	InvalidItem = "Item inválido",
+	NoCharacter = "Personagem indisponível",
+	ServerError = "O servidor recusou a ação",
+}
+
+--=====================================================================
+-- 6) MINIATURAS (PREVIEW)
+--=====================================================================
+Config.ThumbnailSize = 420
+
+-- Retorna a URL de miniatura oficial do Roblox para um asset.
+function Config.GetThumbnail(assetId)
+	return string.format(
+		"rbxthumb://type=Asset&id=%d&w=%d&h=%d",
+		assetId,
+		Config.ThumbnailSize,
+		Config.ThumbnailSize
+	)
+end
+
+--=====================================================================
+-- 7) UTILITÁRIOS
+--=====================================================================
+
+-- Retorna a tabela do item se o ID existir na categoria (usado pelo servidor)
+function Config.FindItem(category, assetId)
+	local cat = Config.Categories[category]
+	if not cat then
+		return nil
+	end
+	for _, item in ipairs(cat.Items) do
+		if item.Id == assetId then
+			return item
+		end
+	end
+	return nil
+end
+
+-- Verifica se o ID pertence a alguma categoria (allowlist global)
+function Config.IsKnownAsset(assetId)
+	for _, category in ipairs(Config.CategoryOrder) do
+		if Config.FindItem(category, assetId) then
+			return true, category
+		end
+	end
+	return false, nil
+end
+
+return Config
+]]></ProtectedString>
+<bool name="Disabled">false</bool>
+</Properties>
+</Item>
+<Item class="Folder" referent="RBX4">
+<Properties>
+<string name="Name">Remotes</string>
+</Properties>
+<Item class="RemoteEvent" referent="RBX5">
+<Properties>
+<string name="Name">EquipItem</string>
+</Properties>
+</Item>
+<Item class="RemoteEvent" referent="RBX6">
+<Properties>
+<string name="Name">UnequipItem</string>
+</Properties>
+</Item>
+<Item class="RemoteEvent" referent="RBX7">
+<Properties>
+<string name="Name">RemoveAllItems</string>
+</Properties>
+</Item>
+<Item class="RemoteEvent" referent="RBX8">
+<Properties>
+<string name="Name">StateUpdate</string>
+</Properties>
+</Item>
+<Item class="RemoteEvent" referent="RBX9">
+<Properties>
+<string name="Name">Notify</string>
+</Properties>
+</Item>
+<Item class="RemoteEvent" referent="RBX10">
+<Properties>
+<string name="Name">RequestState</string>
+</Properties>
+</Item>
+</Item>
+<Item class="Folder" referent="RBX11">
+<Properties>
+<string name="Name">AssetCache</string>
+</Properties>
+</Item>
+</Item>
+<Item class="Folder" referent="RBX12">
+<Properties>
+<string name="Name">2_ServerScriptService</string>
+</Properties>
+<Item class="Script" referent="RBX13">
+<Properties>
+<string name="Name">WardrobeServer</string>
+<ProtectedString name="Source"><![CDATA[--!nocheck
+--=====================================================================
+-- SISTEMA DE ARMÁRIO DE ROUPAS 3D
+-- Script de servidor
+-- Local: ServerScriptService.WardrobeServer
+--
+-- Responsabilidades:
+--  * Pré-carregar todos os assets em ReplicatedStorage (cache)
+--  * Validar IDs (allowlist + tipo de asset real)
+--  * Aplicar/remover itens de forma definitiva (replicada)
+--  * Nunca tocar em itens originais do jogador
+--=====================================================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local InsertService = game:GetService("InsertService")
+local MarketplaceService = game:GetService("MarketplaceService")
+
+local ROOT = ReplicatedStorage:WaitForChild("SistemaArmarioRoupas")
+local Config = require(ROOT:WaitForChild("Config"))
+local Remotes = ROOT:WaitForChild("Remotes")
+local AssetCache = ROOT:WaitForChild("AssetCache")
+
+local EquipItem = Remotes:WaitForChild("EquipItem")
+local UnequipItem = Remotes:WaitForChild("UnequipItem")
+local RemoveAllItems = Remotes:WaitForChild("RemoveAllItems")
+local StateUpdate = Remotes:WaitForChild("StateUpdate")
+local Notify = Remotes:WaitForChild("Notify")
+local RequestState = Remotes:WaitForChild("RequestState")
+
+local ITEM_PREFIX = "SistemaArmario_"
+
+--=====================================================================
+-- ESTADO
+--=====================================================================
+-- playerState[player][category] = { Instance = <instância>, Id = <número> }
+local playerState = {}
+
+-- saved[player][category] = <Id>  (reaplicado ao renascer)
+local saved = {}
+
+-- cache em memória: [assetId] = template (Accessory / Shirt / Pants)
+local templates = {}
+
+-- cache de tipo de asset: [assetId] = number | false
+local assetTypeCache = {}
+
+-- controle de spam
+local lastRequest = {}
+
+--=====================================================================
+-- UTILITÁRIOS
+--=====================================================================
+local function notify(player, message)
+	Notify:FireClient(player, message)
+end
+
+local function rateLimited(player)
+	local now = os.clock()
+	local last = lastRequest[player]
+	if last and (now - last) < 0.20 then
+		return true
+	end
+	lastRequest[player] = now
+	return false
+end
+
+local function getHumanoid(character)
+	if not character then
+		return nil
+	end
+	return character:FindFirstChildOfClass("Humanoid")
+end
+
+local function sanitize(instance)
+	-- Remove qualquer script vindo do asset (segurança)
+	for _, descendant in ipairs(instance:GetDescendants()) do
+		if descendant:IsA("LuaSourceContainer") then
+			descendant:Destroy()
+		end
+	end
+end
+
+local function pickTemplate(model)
+	for _, descendant in ipairs(model:GetDescendants()) do
+		if descendant:IsA("Accessory") or descendant:IsA("Shirt") or descendant:IsA("Pants") then
+			return descendant
+		end
+	end
+	return nil
+end
+
+--=====================================================================
+-- CARREGAMENTO DE ASSETS
+--=====================================================================
+local function loadTemplate(assetId)
+	local ok, model = pcall(function()
+		return InsertService:LoadAsset(assetId)
+	end)
+
+	if not ok or not model then
+		warn(("[Armário] Falha ao carregar asset %d"):format(assetId))
+		return nil
+	end
+
+	local found = pickTemplate(model)
+	if not found then
+		model:Destroy()
+		warn(("[Armário] Asset %d não contém acessório/roupa"):format(assetId))
+		return nil
+	end
+
+	local clone = found:Clone()
+	sanitize(clone)
+	model:Destroy()
+	return clone
+end
+
+-- Garante que o template esteja no cache (memória + ReplicatedStorage)
+local function ensureCached(assetId)
+	if templates[assetId] then
+		return templates[assetId]
+	end
+
+	local template = loadTemplate(assetId)
+	if not template then
+		return nil
+	end
+
+	local holder = Instance.new("Folder")
+	holder.Name = tostring(assetId)
+	template.Parent = holder
+	holder.Parent = AssetCache
+
+	templates[assetId] = template
+	return template
+end
+
+--=====================================================================
+-- VALIDAÇÃO
+--=====================================================================
+local function getAssetTypeId(assetId)
+	local cached = assetTypeCache[assetId]
+	if cached ~= nil then
+		return cached
+	end
+
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfo(assetId, Enum.InfoType.Asset)
+	end)
+
+	if ok and info and info.AssetTypeId then
+		assetTypeCache[assetId] = info.AssetTypeId
+		return info.AssetTypeId
+	end
+
+	assetTypeCache[assetId] = false
+	return false
+end
+
+local function classMatchesCategory(instance, category)
+	if category == "Head" then
+		return instance:IsA("Accessory") or instance:IsA("Hat")
+	elseif category == "Shirts" then
+		return instance:IsA("Shirt")
+	elseif category == "Pants" then
+		return instance:IsA("Pants")
+	end
+	return false
+end
+
+-- Validação completa: allowlist + tipo real do asset + classe da instância
+local function validate(category, assetId)
+	local cat = Config.Categories[category]
+	if not cat then
+		return false, "Categoria inválida"
+	end
+
+	if typeof(assetId) ~= "number" or assetId <= 0 or assetId ~= math.floor(assetId) then
+		return false, "ID inválido"
+	end
+
+	if not Config.FindItem(category, assetId) then
+		return false, "Item não pertence a esta categoria"
+	end
+
+	-- Tipo declarado pela API oficial (quando disponível)
+	local typeId = getAssetTypeId(assetId)
+	if typeId then
+		local allowed = false
+		for _, t in ipairs(cat.AllowedAssetTypes) do
+			if t == typeId then
+				allowed = true
+				break
+			end
+		end
+		if not allowed then
+			return false, "Tipo de asset não permitido"
+		end
+	end
+
+	-- Tipo real da instância carregada
+	local template = ensureCached(assetId)
+	if template then
+		if not classMatchesCategory(template, category) then
+			return false, "Classe do asset incompatível"
+		end
+	elseif category ~= "Shirts" and category ~= "Pants" then
+		-- Acessórios dependem do InsertService; roupas têm fallback por template
+		return false, "Falha ao carregar o asset"
+	end
+
+	return true, nil
+end
+
+--=====================================================================
+-- APLICAÇÃO / REMOÇÃO
+--=====================================================================
+local function getState(player)
+	local state = playerState[player]
+	if not state then
+		state = {}
+		playerState[player] = state
+	end
+	return state
+end
+
+local function clearCategory(player, category)
+	local state = getState(player)
+	local entry = state[category]
+	if not entry then
+		return
+	end
+	if entry.Instance and entry.Instance.Parent then
+		entry.Instance:Destroy()
+	end
+	state[category] = nil
+end
+
+local function clearAll(player)
+	local state = getState(player)
+	for category, entry in pairs(state) do
+		if entry.Instance and entry.Instance.Parent then
+			entry.Instance:Destroy()
+		end
+		state[category] = nil
+	end
+end
+
+local function buildPayload(player)
+	local state = getState(player)
+	local payload = {}
+	for _, category in ipairs(Config.CategoryOrder) do
+		local entry = state[category]
+		if entry and entry.Instance and entry.Instance.Parent then
+			payload[category] = entry.Id
+		end
+	end
+	return payload
+end
+
+local function pushState(player)
+	StateUpdate:FireClient(player, buildPayload(player))
+end
+
+local function applyItem(player, category, assetId)
+	local character = player.Character
+	local humanoid = getHumanoid(character)
+	if not humanoid then
+		return false, Config.Messages.NoCharacter
+	end
+
+	local ok, reason = validate(category, assetId)
+	if not ok then
+		return false, reason
+	end
+
+	local template = templates[assetId]
+	if not template then
+		-- Fallback: roupas clássicas podem ser montadas direto pelo ID
+		if category == "Shirts" or category == "Pants" then
+			template = Instance.new(category == "Shirts" and "Shirt" or "Pants")
+			template.ShirtTemplate = "rbxassetid://" .. tostring(assetId)
+		else
+			return false, Config.Messages.LoadFailed
+		end
+	end
+
+	-- Remove somente o que o sistema colocou nesta categoria
+	clearCategory(player, category)
+
+	local clone = template:Clone()
+	clone.Name = ITEM_PREFIX .. category
+
+	local success = pcall(function()
+		if category == "Head" then
+			humanoid:AddAccessory(clone)
+		else
+			clone.Parent = character
+		end
+	end)
+
+	if not success or not clone.Parent then
+		clone:Destroy()
+		return false, Config.Messages.LoadFailed
+	end
+
+	getState(player)[category] = { Instance = clone, Id = assetId }
+
+	local playerSaved = saved[player]
+	if not playerSaved then
+		playerSaved = {}
+		saved[player] = playerSaved
+	end
+	playerSaved[category] = assetId
+
+	return true, nil
+end
+
+local function reapplySaved(player, character)
+	local playerSaved = saved[player]
+	if not playerSaved then
+		return
+	end
+
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+
+	task.wait(0.15)
+
+	for _, category in ipairs(Config.CategoryOrder) do
+		local assetId = playerSaved[category]
+		if assetId then
+			local ok = applyItem(player, category, assetId)
+			if not ok then
+				playerSaved[category] = nil
+			end
+		end
+	end
+
+	pushState(player)
+end
+
+--=====================================================================
+-- EVENTOS DE JOGADOR
+--=====================================================================
+local function onCharacterAdded(player, character)
+	-- Estado antigo morre junto com o personagem antigo
+	playerState[player] = {}
+
+	reapplySaved(player, character)
+end
+
+local function onPlayerAdded(player)
+	playerState[player] = {}
+	saved[player] = {}
+	lastRequest[player] = nil
+
+	player.CharacterAdded:Connect(function(character)
+		onCharacterAdded(player, character)
+	end)
+
+	if player.Character then
+		onCharacterAdded(player, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in ipairs(Players:GetPlayers()) do
+	onPlayerAdded(player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	playerState[player] = nil
+	saved[player] = nil
+	lastRequest[player] = nil
+end)
+
+--=====================================================================
+-- REMOTES
+--=====================================================================
+EquipItem.OnServerEvent:Connect(function(player, category, assetId)
+	if rateLimited(player) then
+		return
+	end
+
+	if typeof(category) ~= "string" then
+		return
+	end
+
+	local ok, reason = applyItem(player, category, assetId)
+	if ok then
+		pushState(player)
+		notify(player, Config.Messages.Equipped)
+	else
+		notify(player, reason or Config.Messages.ServerError)
+	end
+end)
+
+UnequipItem.OnServerEvent:Connect(function(player, category)
+	if rateLimited(player) then
+		return
+	end
+
+	if typeof(category) ~= "string" or not Config.Categories[category] then
+		return
+	end
+
+	clearCategory(player, category)
+
+	local playerSaved = saved[player]
+	if playerSaved then
+		playerSaved[category] = nil
+	end
+
+	pushState(player)
+	notify(player, Config.Messages.Unequipped)
+end)
+
+RemoveAllItems.OnServerEvent:Connect(function(player)
+	if rateLimited(player) then
+		return
+	end
+
+	clearAll(player)
+
+	local playerSaved = saved[player]
+	if playerSaved then
+		for _, category in ipairs(Config.CategoryOrder) do
+			playerSaved[category] = nil
+		end
+	end
+
+	pushState(player)
+	notify(player, Config.Messages.AllRemoved)
+end)
+
+RequestState.OnServerEvent:Connect(function(player)
+	pushState(player)
+end)
+
+--=====================================================================
+-- PRÉ-CARREGAMENTO
+--=====================================================================
+task.spawn(function()
+	local loaded, failed = 0, 0
+	for _, category in ipairs(Config.CategoryOrder) do
+		for _, item in ipairs(Config.Categories[category].Items) do
+			if ensureCached(item.Id) then
+				loaded += 1
+			else
+				failed += 1
+			end
+		end
+	end
+	print(("[Armário] Assets carregados: %d | falhas: %d"):format(loaded, failed))
+end)
+]]></ProtectedString>
+<bool name="Disabled">false</bool>
+</Properties>
+</Item>
+</Item>
+<Item class="Folder" referent="RBX14">
+<Properties>
+<string name="Name">3_StarterPlayerScripts</string>
+</Properties>
+<Item class="LocalScript" referent="RBX15">
+<Properties>
+<string name="Name">WardrobeClient</string>
+<ProtectedString name="Source"><![CDATA[--!nocheck
+--=====================================================================
+-- SISTEMA DE ARMÁRIO DE ROUPAS 3D
+-- LocalScript (interface + câmera + preview)
+-- Local: StarterPlayer.StarterPlayerScripts.WardrobeClient
+--=====================================================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ContextActionService = game:GetService("ContextActionService")
+local CollectionService = game:GetService("CollectionService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera = workspace.CurrentCamera
+
+local ROOT = ReplicatedStorage:WaitForChild("SistemaArmarioRoupas")
+local Config = require(ROOT:WaitForChild("Config"))
+local Remotes = ROOT:WaitForChild("Remotes")
+local AssetCache = ROOT:WaitForChild("AssetCache")
+
+local EquipItemRemote = Remotes:WaitForChild("EquipItem")
+local UnequipItemRemote = Remotes:WaitForChild("UnequipItem")
+local RemoveAllItemsRemote = Remotes:WaitForChild("RemoveAllItems")
+local StateUpdateRemote = Remotes:WaitForChild("StateUpdate")
+local NotifyRemote = Remotes:WaitForChild("Notify")
+local RequestStateRemote = Remotes:WaitForChild("RequestState")
+
+local ITEM_PREFIX = "SistemaArmario_"
+local CLOSE_ACTION = "SistemaArmarioFechar"
+
+--=====================================================================
+-- ESTADO
+--=====================================================================
+local State = "Closed" -- Closed | Opening | Open | Closing
+local S = 1
+
+local gui
+local ui
+
+local currentCategory = nil
+local selectedItem = nil -- { category = "Head", id = 123 }
+local equipped = {} -- [category] = assetId (vindo do servidor)
+
+local previewInstance = nil
+local previewRestore = nil
+
+local toastToken = 0
+local lastToastAt = 0
+
+-- câmera
+local camOffset = Instance.new("CFrameValue")
+camOffset.Value = CFrame.new()
+local camTween = nil
+local savedCamera = { CameraType = nil, CFrame = nil, Subject = nil, FOV = nil }
+local savedHumanoid = { WalkSpeed = nil, JumpPower = nil, JumpHeight = nil, UseJumpPower = nil, AutoRotate = nil }
+
+--=====================================================================
+-- UTILITÁRIOS DE UI
+--=====================================================================
+local function getScale()
+	local vp = camera.ViewportSize
+	if vp.X <= 0 or vp.Y <= 0 then
+		return 1
+	end
+	local d = Config.UI.DesignSize
+	local s = math.min(vp.X / d.X, vp.Y / d.Y)
+	return math.clamp(s, Config.UI.ScaleMin, Config.UI.ScaleMax)
+end
+
+local function px(n)
+	return math.floor(n * S + 0.5)
+end
+
+-- Tamanho de fonte com piso de legibilidade (mobile)
+local function fs(n)
+	return math.max(10, math.floor(n * S + 0.5))
+end
+
+local function new(class, props)
+	local inst = Instance.new(class)
+	local parent = nil
+	for k, v in pairs(props) do
+		if k == "Parent" then
+			parent = v
+		else
+			inst[k] = v
+		end
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+local function addCorner(inst, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = inst
+	return c
+end
+
+local function addStroke(inst, transparency)
+	local s = Instance.new("UIStroke")
+	s.Thickness = 1
+	s.Color = Color3.fromRGB(255, 255, 255)
+	s.Transparency = transparency
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
+end
+
+local function hookHover(button, stroke, baseTransparency, hoverTransparency)
+	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		return
+	end
+	button.MouseEnter:Connect(function()
+		TweenService:Create(stroke, TweenInfo.new(0.14), { Transparency = hoverTransparency }):Play()
+	end)
+	button.MouseLeave:Connect(function()
+		TweenService:Create(stroke, TweenInfo.new(0.14), { Transparency = baseTransparency }):Play()
+	end)
+end
+
+--=====================================================================
+-- TOAST (mensagem discreta)
+--=====================================================================
+local function showToast(text, force)
+	if not ui or not ui.toast then
+		return
+	end
+	local now = os.clock()
+	if not force and (now - lastToastAt) < Config.UI.ToastCooldown then
+		return
+	end
+	lastToastAt = now
+
+	toastToken += 1
+	local token = toastToken
+
+	ui.toast.Text = text
+	ui.toast.TextTransparency = 1
+	ui.toast.BackgroundTransparency = 1
+	ui.toast.Visible = true
+
+	TweenService:Create(ui.toast, TweenInfo.new(0.22), {
+		TextTransparency = 0.12,
+		BackgroundTransparency = 0.72,
+	}):Play()
+
+	task.delay(Config.UI.ToastDuration, function()
+		if token ~= toastToken then
+			return
+		end
+		local fade = TweenService:Create(ui.toast, TweenInfo.new(0.35), {
+			TextTransparency = 1,
+			BackgroundTransparency = 1,
+		})
+		fade:Play()
+		fade.Completed:Once(function()
+			if token == toastToken then
+				ui.toast.Visible = false
+			end
+		end)
+	end)
+end
+
+--=====================================================================
+-- PREVIEW (cliente)
+--=====================================================================
+local function clearPreview()
+	if previewInstance then
+		if previewInstance.Parent then
+			previewInstance:Destroy()
+		end
+		previewInstance = nil
+	end
+
+	if previewRestore then
+		local inst = previewRestore.Instance
+		if inst and inst.Parent then
+			inst[previewRestore.Property] = previewRestore.Value
+		end
+		previewRestore = nil
+	end
+end
+
+local function findTemplate(assetId)
+	local holder = AssetCache:FindFirstChild(tostring(assetId))
+	if not holder then
+		holder = AssetCache:WaitForChild(tostring(assetId), 3)
+	end
+	if not holder then
+		return nil
+	end
+	for _, child in ipairs(holder:GetChildren()) do
+		if child:IsA("Accessory") or child:IsA("Shirt") or child:IsA("Pants") then
+			return child
+		end
+	end
+	return nil
+end
+
+local function applyPreview(category, assetId)
+	clearPreview()
+
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return false
+	end
+
+	local template = findTemplate(assetId)
+	if not template then
+		-- Fallback para roupas clássicas: monta o template direto pelo ID
+		if category == "Shirts" or category == "Pants" then
+			template = Instance.new(category == "Shirts" and "Shirt" or "Pants")
+			template.ShirtTemplate = "rbxassetid://" .. tostring(assetId)
+		else
+			showToast(Config.Messages.LoadFailed, true)
+			return false
+		end
+	end
+
+	local clone = template:Clone()
+	clone.Name = ITEM_PREFIX .. "Preview"
+
+	if category == "Head" then
+		local ok = pcall(function()
+			humanoid:AddAccessory(clone)
+		end)
+		if not ok or not clone.Parent then
+			clone:Destroy()
+			showToast(Config.Messages.LoadFailed, true)
+			return false
+		end
+		previewInstance = clone
+	else
+		-- Esconde o item do sistema já equipado para o preview não conflitar
+		local existing = character:FindFirstChild(ITEM_PREFIX .. category)
+		if existing and (existing:IsA("Shirt") or existing:IsA("Pants")) then
+			previewRestore = {
+				Instance = existing,
+				Property = "ShirtTemplate",
+				Value = existing.ShirtTemplate,
+			}
+			existing.ShirtTemplate = ""
+		end
+
+		clone.Parent = character
+		previewInstance = clone
+	end
+
+	return true
+end
+
+--=====================================================================
+-- SELEÇÃO / DESTAQUES
+--=====================================================================
+local function refreshCategoryHighlight()
+	if not ui then
+		return
+	end
+	for key, entry in pairs(ui.categoryCards) do
+		local isSelected = (key == currentCategory)
+		TweenService:Create(entry.Stroke, TweenInfo.new(0.18), {
+			Transparency = isSelected and Config.UI.StrokeSelectedTransparency or Config.UI.StrokeTransparency,
+		}):Play()
+		entry.Label.TextColor3 = isSelected and Config.UI.Text or Config.UI.TextDim
+		TweenService:Create(entry.Frame, TweenInfo.new(0.18), {
+			BackgroundTransparency = isSelected and 0.48 or Config.UI.PanelTransparency,
+		}):Play()
+	end
+end
+
+local function refreshItemHighlight()
+	if not ui then
+		return
+	end
+	for _, entry in pairs(ui.itemCards) do
+		local isSelected = selectedItem
+			and selectedItem.category == entry.Category
+			and selectedItem.id == entry.ItemId
+		TweenService:Create(entry.Stroke, TweenInfo.new(0.15), {
+			Transparency = isSelected and Config.UI.StrokeSelectedTransparency or 0.9,
+		}):Play()
+		entry.Frame.BackgroundTransparency = isSelected and 0.55 or 0.82
+	end
+end
+
+--=====================================================================
+-- CONSTRUÇÃO DOS ITENS
+--=====================================================================
+local function createItemCard(parent, category, item, order)
+	local card = Instance.new("TextButton")
+	card.Name = "Item_" .. tostring(item.Id)
+	card.BackgroundColor3 = Config.UI.Panel
+	card.BackgroundTransparency = 0.82
+	card.AutoButtonColor = false
+	card.BorderSizePixel = 0
+	card.Text = ""
+	card.LayoutOrder = order
+	card.Size = UDim2.fromOffset(px(66), px(88))
+	card.Parent = parent
+
+	addCorner(card, px(6))
+	local stroke = addStroke(card, 0.9)
+
+	local holder = Instance.new("Frame")
+	holder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	holder.BackgroundTransparency = 0.94
+	holder.BorderSizePixel = 0
+	holder.Size = UDim2.new(1, -px(8), 0, px(58))
+	holder.Position = UDim2.fromOffset(px(4), px(4))
+	holder.Parent = card
+	addCorner(holder, px(4))
+
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Image = Config.GetThumbnail(item.Id)
+	image.Parent = holder
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.new(1, -px(6), 0, px(16))
+	label.Position = UDim2.new(0, px(3), 1, -px(20))
+	label.Font = Config.UI.Font
+	label.TextSize = fs(10)
+	label.TextColor3 = Config.UI.TextDim
+	label.Text = item.Name or ("Item " .. tostring(item.Id))
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.Parent = card
+
+	card.MouseButton1Click:Connect(function()
+		if State ~= "Open" and State ~= "Opening" then
+			return
+		end
+		selectedItem = { category = category, id = item.Id }
+		refreshItemHighlight()
+		applyPreview(category, item.Id)
+	end)
+
+	ui.itemCards[card] = { Frame = card, Stroke = stroke, Category = category, ItemId = item.Id }
+end
+
+local function buildItemList(category)
+	if not ui then
+		return
+	end
+
+	for _, child in ipairs(ui.itemScroll:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	ui.itemCards = {}
+
+	local cat = Config.Categories[category]
+	if not cat then
+		ui.itemHeader.Text = Config.Messages.SelectCategory
+		return
+	end
+
+	ui.itemHeader.Text = cat.DisplayName
+
+	for index, item in ipairs(cat.Items) do
+		createItemCard(ui.itemScroll, category, item, index)
+	end
+end
+
+--=====================================================================
+-- CONSTRUÇÃO DA INTERFACE
+--=====================================================================
+local function buildGui()
+	S = getScale()
+
+	gui = Instance.new("ScreenGui")
+	gui.Name = "SistemaArmarioRoupas"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 50
+	gui.Enabled = false
+	gui.Parent = playerGui
+
+	local root = Instance.new("Frame")
+	root.Name = "Root"
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromScale(1, 1)
+	root.Parent = gui
+
+	ui = {
+		root = root,
+		categoryCards = {},
+		itemCards = {},
+		actionButtons = {},
+	}
+
+	-- ---------- TÍTULO ----------
+	ui.title = new("TextLabel", {
+		Name = "Title",
+		BackgroundTransparency = 1,
+		Font = Config.UI.FontMedium,
+		Text = "ARMÁRIO",
+		TextColor3 = Config.UI.Text,
+		TextTransparency = 0.25,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = root,
+	})
+
+	-- ---------- TOAST ----------
+	ui.toast = new("TextLabel", {
+		Name = "Toast",
+		BackgroundColor3 = Config.UI.Panel,
+		BackgroundTransparency = 1,
+		Font = Config.UI.Font,
+		Text = "",
+		TextColor3 = Config.UI.Text,
+		TextTransparency = 1,
+		Visible = false,
+		Parent = root,
+	})
+	addCorner(ui.toast, px(6))
+
+	-- ---------- BOTÃO FECHAR ----------
+	ui.close = new("TextButton", {
+		Name = "Close",
+		BackgroundColor3 = Config.UI.Panel,
+		BackgroundTransparency = Config.UI.PanelTransparency,
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+		Font = Config.UI.FontMedium,
+		Text = "FECHAR",
+		TextColor3 = Config.UI.Text,
+		TextTransparency = 0.1,
+		Parent = root,
+	})
+	addCorner(ui.close, px(6))
+	local closeStroke = addStroke(ui.close, Config.UI.StrokeTransparency)
+	hookHover(ui.close, closeStroke, Config.UI.StrokeTransparency, 0.25)
+	ui.close.MouseButton1Click:Connect(function()
+		if State == "Open" or State == "Opening" then
+			-- declarado depois; usa referência dinâmica
+			if ui.onClose then
+				ui.onClose()
+			end
+		end
+	end)
+
+	-- ---------- BARRA DE CATEGORIAS ----------
+	ui.categoryBar = new("Frame", {
+		Name = "CategoryBar",
+		BackgroundTransparency = 1,
+		Parent = root,
+	})
+	ui.categoryLayout = new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Vertical,
+		Padding = UDim.new(0, px(10)),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = ui.categoryBar,
+	})
+
+	for index, key in ipairs(Config.CategoryOrder) do
+		local cat = Config.Categories[key]
+
+		local card = Instance.new("TextButton")
+		card.Name = "Category_" .. key
+		card.BackgroundColor3 = Config.UI.Panel
+		card.BackgroundTransparency = Config.UI.PanelTransparency
+		card.AutoButtonColor = false
+		card.BorderSizePixel = 0
+		card.Text = ""
+		card.LayoutOrder = index
+		card.Parent = ui.categoryBar
+
+		addCorner(card, px(7))
+		local stroke = addStroke(card, Config.UI.StrokeTransparency)
+
+		local iconHolder = Instance.new("Frame")
+		iconHolder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		iconHolder.BackgroundTransparency = 0.94
+		iconHolder.BorderSizePixel = 0
+		iconHolder.Size = UDim2.new(1, -px(14), 0, px(58))
+		iconHolder.Position = UDim2.new(0, px(7), 0, px(7))
+		iconHolder.Parent = card
+		addCorner(iconHolder, px(5))
+
+		local icon = Instance.new("ImageLabel")
+		icon.BackgroundTransparency = 1
+		icon.Size = UDim2.fromScale(1, 1)
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Image = cat.Icon
+		icon.Parent = iconHolder
+
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.new(1, -px(8), 0, px(16))
+		label.Position = UDim2.new(0, px(4), 1, -px(21))
+		label.Font = Config.UI.Font
+		label.TextSize = fs(11)
+		label.TextColor3 = Config.UI.TextDim
+		label.Text = cat.DisplayName
+		label.TextTruncate = Enum.TextTruncate.AtEnd
+		label.Parent = card
+
+		card.MouseButton1Click:Connect(function()
+			if State ~= "Open" and State ~= "Opening" then
+				return
+			end
+			if currentCategory == key then
+				return
+			end
+			currentCategory = key
+			selectedItem = nil
+			clearPreview()
+			refreshCategoryHighlight()
+			buildItemList(key)
+			refreshItemHighlight()
+			focusCamera(key)
+			showToast(cat.Message)
+		end)
+
+		ui.categoryCards[key] = { Frame = card, Stroke = stroke, Label = label, Icon = icon }
+	end
+
+	-- ---------- PAINEL DE ITENS ----------
+	ui.itemsPanel = new("Frame", {
+		Name = "ItemsPanel",
+		BackgroundColor3 = Config.UI.Panel,
+		BackgroundTransparency = Config.UI.PanelTransparency,
+		BorderSizePixel = 0,
+		Parent = root,
+	})
+	addCorner(ui.itemsPanel, px(8))
+	addStroke(ui.itemsPanel, Config.UI.StrokeTransparency)
+
+	ui.itemHeader = new("TextLabel", {
+		Name = "Header",
+		BackgroundTransparency = 1,
+		Font = Config.UI.FontMedium,
+		TextSize = fs(11),
+		TextColor3 = Config.UI.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = Config.Messages.SelectCategory,
+		Parent = ui.itemsPanel,
+	})
+
+	ui.itemScroll = new("ScrollingFrame", {
+		Name = "Scroll",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 2,
+		ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
+		ScrollBarImageTransparency = 0.55,
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ClipsDescendants = true,
+		Parent = ui.itemsPanel,
+	})
+	ui.itemLayout = new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, px(8)),
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = ui.itemScroll,
+	})
+
+	-- ---------- AÇÕES ----------
+	ui.actionBar = new("Frame", {
+		Name = "ActionBar",
+		BackgroundTransparency = 1,
+		Parent = root,
+	})
+	ui.actionLayout = new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Vertical,
+		Padding = UDim.new(0, px(10)),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = ui.actionBar,
+	})
+
+	local actions = {
+		{ Key = "Equip", Text = "EQUIPAR", Short = "EQUIPAR", Order = 1 },
+		{ Key = "Unequip", Text = "DESEQUIPAR", Short = "DESEQUIPAR", Order = 2 },
+		{ Key = "RemoveAll", Text = "REMOVER ACESSÓRIOS", Short = "REMOVER", Order = 3 },
+	}
+
+	for _, action in ipairs(actions) do
+		local button = Instance.new("TextButton")
+		button.Name = "Action_" .. action.Key
+		button.BackgroundColor3 = Config.UI.Panel
+		button.BackgroundTransparency = Config.UI.PanelTransparency
+		button.AutoButtonColor = false
+		button.BorderSizePixel = 0
+		button.Font = Config.UI.FontMedium
+		button.Text = action.Text
+		button.TextColor3 = Config.UI.Text
+		button.TextTransparency = 0.1
+		button.TextTruncate = Enum.TextTruncate.AtEnd
+		button.LayoutOrder = action.Order
+		button.Parent = ui.actionBar
+
+		addCorner(button, px(6))
+		local stroke = addStroke(button, Config.UI.StrokeTransparency)
+		hookHover(button, stroke, Config.UI.StrokeTransparency, 0.25)
+
+		ui.actionButtons[action.Key] = {
+			Frame = button,
+			Stroke = stroke,
+			Label = action.Text,
+			Short = action.Short,
+		}
+	end
+
+	ui.actionButtons.Equip.Frame.MouseButton1Click:Connect(function()
+		if State ~= "Open" and State ~= "Opening" then
+			return
+		end
+		if not selectedItem then
+			showToast(Config.Messages.SelectItem, true)
+			return
+		end
+		EquipItemRemote:FireServer(selectedItem.category, selectedItem.id)
+	end)
+
+	ui.actionButtons.Unequip.Frame.MouseButton1Click:Connect(function()
+		if State ~= "Open" and State ~= "Opening" then
+			return
+		end
+		if not currentCategory then
+			showToast(Config.Messages.SelectCategory, true)
+			return
+		end
+		UnequipItemRemote:FireServer(currentCategory)
+	end)
+
+	ui.actionButtons.RemoveAll.Frame.MouseButton1Click:Connect(function()
+		if State ~= "Open" and State ~= "Opening" then
+			return
+		end
+		RemoveAllItemsRemote:FireServer()
+	end)
+
+	applyLayout()
+end
+
+--=====================================================================
+-- LAYOUT RESPONSIVO
+--=====================================================================
+function applyLayout()
+	if not ui then
+		return
+	end
+
+	S = getScale()
+	local vp = camera.ViewportSize
+	local portrait = vp.Y > vp.X
+
+	local cardW = px(96)
+	local cardH = px(104)
+	local gap = px(10)
+
+	-- título
+	ui.title.TextSize = fs(14)
+	ui.title.Size = UDim2.fromOffset(px(240), px(20))
+	ui.title.Position = UDim2.fromOffset(px(24), px(18))
+
+	-- fechar
+	ui.close.Size = UDim2.fromOffset(px(96), px(32))
+	ui.close.Position = UDim2.new(1, -(px(24) + px(96)), 0, px(18))
+	ui.close.TextSize = fs(11)
+
+	-- toast
+	ui.toast.Size = UDim2.fromOffset(math.min(px(420), math.floor(vp.X * 0.82)), px(30))
+	ui.toast.TextSize = fs(12)
+	ui.toast.AnchorPoint = Vector2.new(0.5, 0)
+
+	-- painel de itens
+	ui.itemsPanel.Size = UDim2.new(0, math.min(px(720), math.floor(vp.X * 0.62)), 0, px(150))
+	ui.itemsPanel.AnchorPoint = Vector2.new(0.5, 1)
+	ui.itemsPanel.Position = UDim2.new(0.5, 0, 1, -px(22))
+
+	ui.itemHeader.Size = UDim2.new(1, -px(20), 0, px(16))
+	ui.itemHeader.Position = UDim2.fromOffset(px(10), px(8))
+	ui.itemHeader.TextSize = fs(11)
+
+	ui.itemScroll.Size = UDim2.new(1, -px(20), 0, px(92))
+	ui.itemScroll.Position = UDim2.fromOffset(px(10), px(28))
+
+	if portrait then
+		-- categorias na horizontal, acima do painel de itens
+		ui.categoryLayout.FillDirection = Enum.FillDirection.Horizontal
+		ui.categoryBar.Size = UDim2.fromOffset(cardW * 3 + gap * 2, cardH)
+		ui.categoryBar.AnchorPoint = Vector2.new(0.5, 1)
+		ui.categoryBar.Position = UDim2.new(0.5, 0, 1, -(px(22) + px(150) + px(12)))
+
+		for _, entry in pairs(ui.categoryCards) do
+			entry.Frame.Size = UDim2.fromOffset(cardW, cardH)
+		end
+
+		-- ações no topo
+		ui.actionLayout.FillDirection = Enum.FillDirection.Horizontal
+		local buttonW = px(104)
+		ui.actionBar.Size = UDim2.fromOffset(buttonW * 3 + gap * 2, px(30))
+		ui.actionBar.AnchorPoint = Vector2.new(0.5, 0)
+		ui.actionBar.Position = UDim2.new(0.5, 0, 0, px(46))
+
+		for _, entry in pairs(ui.actionButtons) do
+			entry.Frame.Size = UDim2.fromOffset(buttonW, px(30))
+			entry.Frame.TextSize = fs(9)
+			entry.Frame.Text = entry.Short
+		end
+
+		ui.toast.Position = UDim2.new(0.5, 0, 0, px(84))
+	else
+		-- categorias na vertical, à direita
+		ui.categoryLayout.FillDirection = Enum.FillDirection.Vertical
+		ui.categoryBar.Size = UDim2.fromOffset(cardW, cardH * 3 + gap * 2)
+		ui.categoryBar.AnchorPoint = Vector2.new(1, 0.5)
+		ui.categoryBar.Position = UDim2.new(1, -px(28), 0.5, 0)
+
+		for _, entry in pairs(ui.categoryCards) do
+			entry.Frame.Size = UDim2.fromOffset(cardW, cardH)
+		end
+
+		-- ações na vertical, à esquerda
+		ui.actionLayout.FillDirection = Enum.FillDirection.Vertical
+		ui.actionBar.Size = UDim2.fromOffset(px(150), px(32) * 3 + gap * 2)
+		ui.actionBar.AnchorPoint = Vector2.new(0, 0.5)
+		ui.actionBar.Position = UDim2.new(0, px(28), 0.5, 0)
+
+		for _, entry in pairs(ui.actionButtons) do
+			entry.Frame.Size = UDim2.fromOffset(px(150), px(32))
+			entry.Frame.TextSize = fs(10)
+			entry.Frame.Text = entry.Label
+		end
+
+		ui.toast.Position = UDim2.new(0.5, 0, 0, px(50))
+	end
+end
+
+--=====================================================================
+-- CÂMERA
+--=====================================================================
+local function buildOffset(cfg)
+	return CFrame.lookAt(
+		Vector3.new(0, cfg.Height, -cfg.Distance),
+		Vector3.new(0, cfg.TargetHeight, 0)
+	)
+end
+
+local function getRoot()
+	local character = player.Character
+	if not character then
+		return nil, nil
+	end
+	return character:FindFirstChild("HumanoidRootPart"), character:FindFirstChildOfClass("Humanoid")
+end
+
+local function tweenCameraTo(offsetCFrame)
+	if camTween then
+		camTween:Cancel()
+		camTween = nil
+	end
+
+	camTween = TweenService:Create(
+		camOffset,
+		TweenInfo.new(Config.Camera.TweenTime, Config.Camera.TweenStyle, Config.Camera.TweenDirection),
+		{ Value = offsetCFrame }
+	)
+	camTween:Play()
+end
+
+function focusCamera(category)
+	local cfg = Config.Categories[category] and Config.Categories[category].Camera
+	if not cfg then
+		cfg = Config.Camera.FullBody
+	end
+	tweenCameraTo(buildOffset(cfg))
+end
+
+RunService.RenderStepped:Connect(function()
+	if State ~= "Open" and State ~= "Opening" then
+		return
+	end
+	local root = getRoot()
+	if root then
+		camera.CFrame = root.CFrame * camOffset.Value
+	end
+end)
+
+--=====================================================================
+-- ABRIR / FECHAR
+--=====================================================================
+local function restoreCamera()
+	camera.CameraType = savedCamera.CameraType or Enum.CameraType.Custom
+	if savedCamera.Subject then
+		camera.CameraSubject = savedCamera.Subject
+	end
+	if savedCamera.CFrame then
+		camera.CFrame = savedCamera.CFrame
+	end
+	if savedCamera.FOV then
+		camera.FieldOfView = savedCamera.FOV
+	end
+	savedCamera.CameraType = nil
+	savedCamera.CFrame = nil
+	savedCamera.Subject = nil
+	savedCamera.FOV = nil
+end
+
+local function freezeCharacter()
+	local _, humanoid = getRoot()
+	if not humanoid then
+		return
+	end
+	savedHumanoid.WalkSpeed = humanoid.WalkSpeed
+	savedHumanoid.JumpPower = humanoid.JumpPower
+	savedHumanoid.JumpHeight = humanoid.JumpHeight
+	savedHumanoid.UseJumpPower = humanoid.UseJumpPower
+	savedHumanoid.AutoRotate = humanoid.AutoRotate
+
+	humanoid.WalkSpeed = 0
+	if humanoid.UseJumpPower then
+		humanoid.JumpPower = 0
+	else
+		humanoid.JumpHeight = 0
+	end
+	humanoid.AutoRotate = false
+end
+
+local function unfreezeCharacter()
+	local _, humanoid = getRoot()
+	if not humanoid then
+		savedHumanoid.WalkSpeed = nil
+		return
+	end
+	if savedHumanoid.WalkSpeed ~= nil then
+		humanoid.WalkSpeed = savedHumanoid.WalkSpeed
+	end
+	if savedHumanoid.JumpPower ~= nil then
+		humanoid.JumpPower = savedHumanoid.JumpPower
+	end
+	if savedHumanoid.JumpHeight ~= nil then
+		humanoid.JumpHeight = savedHumanoid.JumpHeight
+	end
+	if savedHumanoid.AutoRotate ~= nil then
+		humanoid.AutoRotate = savedHumanoid.AutoRotate
+	end
+	savedHumanoid.WalkSpeed = nil
+	savedHumanoid.JumpPower = nil
+	savedHumanoid.JumpHeight = nil
+	savedHumanoid.AutoRotate = nil
+end
+
+local function closeWardrobe()
+	if State ~= "Open" and State ~= "Opening" then
+		return
+	end
+	State = "Closing"
+
+	clearPreview()
+	selectedItem = nil
+
+	if camTween then
+		camTween:Cancel()
+		camTween = nil
+	end
+
+	if gui then
+		gui.Enabled = false
+	end
+
+	ContextActionService:UnbindAction(CLOSE_ACTION)
+
+	unfreezeCharacter()
+	restoreCamera()
+
+	State = "Closed"
+end
+
+local function openWardrobe()
+	if State ~= "Closed" then
+		return
+	end
+
+	local root, humanoid = getRoot()
+	if not root or not humanoid then
+		return
+	end
+
+	State = "Opening"
+
+	if not gui or not gui.Parent then
+		buildGui()
+		ui.onClose = closeWardrobe
+	end
+
+	-- guarda o estado original da câmera
+	savedCamera.CameraType = camera.CameraType
+	savedCamera.CFrame = camera.CFrame
+	savedCamera.Subject = camera.CameraSubject
+	savedCamera.FOV = camera.FieldOfView
+
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = Config.Camera.FieldOfView
+
+	freezeCharacter()
+
+	currentCategory = nil
+	selectedItem = nil
+	clearPreview()
+
+	gui.Enabled = true
+	applyLayout()
+	refreshCategoryHighlight()
+	refreshItemHighlight()
+	buildItemList(nil)
+
+	ui.itemHeader.Text = Config.Messages.SelectCategory
+	ui.toast.Visible = false
+
+	-- Começa exatamente de onde a câmera está e voa suavemente para o enquadramento
+	local okRel, rel = pcall(function()
+		return root.CFrame:ToObjectSpace(camera.CFrame)
+	end)
+	camOffset.Value = okRel and rel or buildOffset(Config.Camera.FullBody)
+	tweenCameraTo(buildOffset(Config.Camera.FullBody))
+
+	ContextActionService:BindAction(CLOSE_ACTION, function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			closeWardrobe()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
+
+	RequestStateRemote:FireServer()
+
+	task.delay(Config.Camera.TweenTime, function()
+		if State == "Opening" then
+			State = "Open"
+		end
+	end)
+end
+
+--=====================================================================
+-- EVENTOS
+--=====================================================================
+StateUpdateRemote.OnClientEvent:Connect(function(payload)
+	equipped = payload or {}
+	clearPreview()
+	refreshItemHighlight()
+end)
+
+NotifyRemote.OnClientEvent:Connect(function(message)
+	if State == "Open" or State == "Opening" then
+		showToast(message, true)
+	end
+end)
+
+-- Abrir pelo ProximityPrompt do armário
+ProximityPromptService.PromptTriggered:Connect(function(prompt, triggerPlayer)
+	if triggerPlayer ~= player then
+		return
+	end
+
+	local parent = prompt.Parent
+	local isWardrobe = prompt:GetAttribute("ArmarioRoupas")
+		or (parent and CollectionService:HasTag(parent, "ArmarioRoupas"))
+		or (parent and parent.Name == "ArmarioInteracao")
+
+	if not isWardrobe then
+		return
+	end
+
+	openWardrobe()
+end)
+
+-- Reorganiza ao mudar de resolução / girar o celular
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	if gui and gui.Enabled then
+		applyLayout()
+	end
+end)
+
+-- Fecha ao renascer (evita interface presa / câmera presa)
+player.CharacterAdded:Connect(function()
+	if State ~= "Closed" then
+		closeWardrobe()
+	end
+	equipped = {}
+	clearPreview()
+end)
+
+]]></ProtectedString>
+<bool name="Disabled">false</bool>
+</Properties>
+</Item>
+</Item>
+<Item class="Folder" referent="RBX16">
+<Properties>
+<string name="Name">4_Workspace</string>
+</Properties>
+<Item class="Part" referent="RBX17">
+<Properties>
+<string name="Name">ArmarioInteracao</string>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">true</bool>
+<bool name="Locked">true</bool>
+<float name="Transparency">0.85</float>
+<Color3uint8 name="Color3uint8">4291348685</Color3uint8>
+<token name="Material">256</token>
+<Vector3 name="size"><X>4</X><Y>6</Y><Z>1</Z></Vector3>
+<CoordinateFrame name="CFrame">
+  <X>0</X><Y>3</Y><Z>0</Z>
+  <R00>1</R00><R01>0</R01><R02>0</R02>
+  <R10>0</R10><R11>1</R11><R12>0</R12>
+  <R20>0</R20><R21>0</R21><R22>1</R22>
+</CoordinateFrame>
+</Properties>
+<Item class="ProximityPrompt" referent="RBX18">
+<Properties>
+<string name="Name">Prompt</string>
+<string name="ActionText">Abrir Armário</string>
+<string name="ObjectText">Armário</string>
+<float name="HoldDuration">0</float>
+<float name="MaxActivationDistance">10</float>
+<bool name="RequiresLineOfSight">false</bool>
+<bool name="Enabled">true</bool>
+<bool name="ClickablePrompt">true</bool>
+<token name="KeyboardKeyCode">101</token>
+<token name="GamepadKeyCode">1001</token>
+<token name="Style">0</token>
+</Properties>
+</Item>
+</Item>
+</Item>
+</Item>
+</roblox>

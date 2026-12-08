@@ -1,0 +1,1866 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<External>null</External>
+<External>nil</External>
+<Item class="Folder" referent="RBX21">
+<Properties>
+<string name="Name">ArmarioRoupas3D</string>
+
+</Properties>
+<Item class="Folder" referent="RBX10">
+<Properties>
+<string name="Name">ReplicatedStorage</string>
+
+</Properties>
+<Item class="ModuleScript" referent="RBX8">
+<Properties>
+<string name="Name">ArmarioConfig</string>
+<ProtectedString name="Source"><![CDATA[--[[
+	=====================================================================
+	ARMÁRIO 3D — MÓDULO DE CONFIGURAÇÃO (ModuleScript)
+	Local: ReplicatedStorage > ArmarioConfig
+	---------------------------------------------------------------------
+	TUDO que você precisa alterar está NESTE arquivo.
+	Nenhum ID de item, imagem ou texto está espalhado pelo código.
+	=====================================================================
+]]
+
+local ArmarioConfig = {}
+
+ArmarioConfig.Versao = "1.0.0"
+
+--[[ ==================================================================
+	 1) TEXTOS DA INTERFACE
+	 ================================================================== ]]
+ArmarioConfig.Textos = {
+	Titulo            = "ARMÁRIO",
+	Equipar           = "EQUIPAR",
+	Desequipar        = "DESEQUIPAR",
+	Cancelar          = "CANCELAR",
+	Voltar            = "VOLTAR",
+	Equipado          = "Item equipado.",
+	Desequipado       = "Item removido.",
+	RemovidoTudo      = "Acessórios removidos.",
+	NadaSelecionado   = "Selecione um item primeiro.",
+	ErroCarregar      = "Este item não pôde ser carregado.",
+	ErroTipo          = "Este item não é compatível com a categoria.",
+	Carregando        = "Carregando item...",
+}
+
+--[[ ==================================================================
+	 2) CATEGORIAS  (nome, ícone, mensagem e câmera)
+
+	 IconeForma  -> desenho vetorial feito com Frames (branco, minimalista)
+	                Valores: "Chapeu" | "Camisa" | "Calca" | "Nenhum"
+	 Icone       -> OPCIONAL. Se você colocar "rbxassetid://123456" aqui,
+	                a imagem substitui o desenho vetorial.
+	 IconeAssetId-> usado apenas para gerar a miniatura da categoria
+	                (rbxthumb oficial) quando Icone == "".
+	 Mensagem    -> texto discreto que aparece ao abrir a categoria.
+	 Camera      -> preset de câmera (ver seção 3).
+	 Tipo        -> "Accessory" | "Shirt" | "Pants"
+	 ================================================================== ]]
+ArmarioConfig.Categorias = {
+
+	--------------------------------------------------------------------
+	-- CABEÇA
+	--------------------------------------------------------------------
+	{
+		Id          = "Cabeca",
+		Nome        = "CABEÇA",
+		Tipo        = "Accessory",
+		IconeForma  = "Chapeu",
+		Icone       = "",              -- <-- COLOQUE A IMAGEM DA CATEGORIA AQUI
+		IconeAssetId = 18686999160,    -- miniatura usada se Icone == ""
+		Mensagem    = "> Gorro são bem legais :D",
+		Camera      = "Cabeca",
+
+		Itens = {
+			{ Id = 18686999160,     Nome = "Acessório 1" },
+			{ Id = 123884539532785, Nome = "Acessório 2" },
+			{ Id = 73829646646342,  Nome = "Acessório 3" },
+			{ Id = 129800816563460, Nome = "Acessório 4" },
+			{ Id = 115104209457283, Nome = "Acessório 5" },
+			{ Id = 10788217931,     Nome = "Acessório 6" },
+		},
+	},
+
+	--------------------------------------------------------------------
+	-- CAMISAS  (SUPERIOR)
+	--------------------------------------------------------------------
+	{
+		Id          = "Camisas",
+		Nome        = "SUPERIOR",
+		Tipo        = "Shirt",
+		IconeForma  = "Camisa",
+		Icone       = "",              -- <-- COLOQUE A IMAGEM DA CATEGORIA AQUI
+		IconeAssetId = 9664959273,
+		Mensagem    = "> Camisa nova, visual novo :D",
+		Camera      = "Tronco",
+
+		Itens = {
+			{ Id = 9664959273, Nome = "Camisa" },
+		},
+	},
+
+	--------------------------------------------------------------------
+	-- CALÇAS  (INFERIOR)
+	--------------------------------------------------------------------
+	{
+		Id          = "Calcas",
+		Nome        = "INFERIOR",
+		Tipo        = "Pants",
+		IconeForma  = "Calca",
+		Icone       = "",              -- <-- COLOQUE A IMAGEM DA CATEGORIA AQUI
+		IconeAssetId = 4803058669,
+		Mensagem    = "> Calça nova, visual novo :D",
+		Camera      = "Pernas",
+
+		Itens = {
+			{ Id = 4803058669, Nome = "Calça" },
+		},
+	},
+}
+
+--[[ ==================================================================
+	 3) PRESETS DE CÂMERA
+
+	 Foco      -> ponto do personagem que a câmera mira
+	              "Corpo" | "Cabeca" | "Tronco" | "Pernas"
+	 Span      -> fração da altura do personagem que deve preencher a tela
+	              (1.0 = corpo inteiro, 0.38 = só a cabeça)
+	 Lateral   -> deslocamento lateral do enquadramento (0 = centralizado)
+	 Margem    -> folga extra em volta do personagem (1.0 = sem folga)
+	 ================================================================== ]]
+ArmarioConfig.Cameras = {
+	Completa = { Foco = "Corpo",  Span = 1.75, Lateral = 0.075, Margem = 1.06 },
+	Cabeca   = { Foco = "Cabeca", Span = 0.34, Lateral = 0.280, Margem = 1.10 },
+	Tronco   = { Foco = "Tronco", Span = 0.62, Lateral = 0.200, Margem = 1.10 },
+	Pernas   = { Foco = "Pernas", Span = 0.60, Lateral = 0.200, Margem = 1.10 },
+}
+
+ArmarioConfig.Camera = {
+	FOV       = 62,     -- FieldOfView usado durante o armário
+	Duracao   = 0.55,   -- duração das transições (TweenService)
+	Suavidade = 6,      -- acompanhamento do personagem (maior = mais rígido)
+	AntiClip  = true,   -- evita que a câmera atravesse paredes
+}
+
+--[[ ==================================================================
+	 4) INTERAÇÃO (ProximityPrompt criado por você no Workspace)
+	 ================================================================== ]]
+ArmarioConfig.Interacao = {
+	NomePrompt = "AbrirArmario",  -- nome EXATO do ProximityPrompt
+}
+
+--[[ ==================================================================
+	 5) INTERFACE — proporções base (resolução de referência 1920x1080)
+	    Tudo é reescalado por UIScale conforme a tela.
+	 ================================================================== ]]
+ArmarioConfig.Interface = {
+	CardLargura    = 176,
+	CardAltura     = 200,
+	CardEspaco     = 10,
+	CardRaio       = 8,
+	PainelLargura  = 190,
+	PainelAltura   = 320,
+	EscalaMinima   = 0.50,
+	EscalaMaxima   = 1.15,
+	MargemLateral  = 0.035,
+	EspacarTexto   = true,   -- "C A B E Ç A" (igual à referência)
+}
+
+--[[ ==================================================================
+	 6) SEGURANÇA / SERVIDOR
+	 ================================================================== ]]
+ArmarioConfig.Servidor = {
+	ValidarComMarketplace = true,  -- consulta GetProductInfo para conferir o tipo
+	IntervaloMinimo       = 0.20,  -- anti-spam entre requisições (segundos)
+	Debug                 = false, -- prints no Output
+}
+
+return ArmarioConfig
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="Folder" referent="RBX9">
+<Properties>
+<string name="Name">ArmarioRemotes</string>
+
+</Properties>
+<Item class="RemoteEvent" referent="RBX1">
+<Properties>
+<string name="Name">PreviewItem</string>
+
+</Properties>
+
+</Item>
+<Item class="RemoteEvent" referent="RBX2">
+<Properties>
+<string name="Name">EquiparItem</string>
+
+</Properties>
+
+</Item>
+<Item class="RemoteEvent" referent="RBX3">
+<Properties>
+<string name="Name">DesequiparItem</string>
+
+</Properties>
+
+</Item>
+<Item class="RemoteEvent" referent="RBX4">
+<Properties>
+<string name="Name">RemoverAcessorios</string>
+
+</Properties>
+
+</Item>
+<Item class="RemoteEvent" referent="RBX5">
+<Properties>
+<string name="Name">SolicitarEstado</string>
+
+</Properties>
+
+</Item>
+<Item class="RemoteEvent" referent="RBX6">
+<Properties>
+<string name="Name">EstadoAtualizado</string>
+
+</Properties>
+
+</Item>
+<Item class="RemoteEvent" referent="RBX7">
+<Properties>
+<string name="Name">Notificacao</string>
+
+</Properties>
+
+</Item>
+
+</Item>
+
+</Item>
+<Item class="Folder" referent="RBX12">
+<Properties>
+<string name="Name">ServerScriptService</string>
+
+</Properties>
+<Item class="Script" referent="RBX11">
+<Properties>
+<string name="Name">ArmarioServer</string>
+<ProtectedString name="Source"><![CDATA[--[[
+	=====================================================================
+	ARMÁRIO 3D — SERVIDOR
+	Script  ->  ServerScriptService > ArmarioServer
+	---------------------------------------------------------------------
+	Responsável por:
+	  • Validar TODOS os IDs recebidos (whitelist do ArmarioConfig)
+	  • Conferir o tipo do asset com MarketplaceService:GetProductInfo
+	  • Aplicar / remover itens de forma definitiva
+	  • Preservar as roupas e acessórios ORIGINAIS do jogador
+	  • Sincronizar o estado com o cliente
+	=====================================================================
+]]
+
+local Players           = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local InsertService     = game:GetService("InsertService")
+local MarketplaceService= game:GetService("MarketplaceService")
+
+local Config  = require(ReplicatedStorage:WaitForChild("ArmarioConfig"))
+local Remotes = ReplicatedStorage:WaitForChild("ArmarioRemotes")
+
+local RE_Preview    = Remotes:WaitForChild("PreviewItem")
+local RE_Equipar    = Remotes:WaitForChild("EquiparItem")
+local RE_Desequipar = Remotes:WaitForChild("DesequiparItem")
+local RE_Remover    = Remotes:WaitForChild("RemoverAcessorios")
+local RE_Solicitar  = Remotes:WaitForChild("SolicitarEstado")
+local RE_Estado     = Remotes:WaitForChild("EstadoAtualizado")
+local RE_Notif      = Remotes:WaitForChild("Notificacao")
+
+local CFG_SRV = Config.Servidor
+
+local function log(...)
+	if CFG_SRV.Debug then
+		print("[Armario]", ...)
+	end
+end
+
+--=====================================================================
+-- WHITELIST (fonte única de verdade)
+--=====================================================================
+local permitidos = {}   -- [categoriaId] = { [itemId] = item }
+local categorias = {}   -- [categoriaId] = categoria
+
+for _, cat in ipairs(Config.Categorias) do
+	categorias[cat.Id] = cat
+	permitidos[cat.Id] = {}
+	for _, item in ipairs(cat.Itens) do
+		permitidos[cat.Id][item.Id] = item
+	end
+end
+
+local function validar(catId, itemId)
+	if type(catId) ~= "string" then return nil end
+	if type(itemId) ~= "number" then return nil end
+	local lista = permitidos[catId]
+	if not lista then return nil end
+	if not lista[itemId] then return nil end
+	return categorias[catId], lista[itemId]
+end
+
+--=====================================================================
+-- DETECÇÃO DE TIPO (API oficial)
+--=====================================================================
+local cacheTipo = {}
+
+local function detectarTipo(id)
+	local cache = cacheTipo[id]
+	if cache ~= nil then
+		if cache == false then return nil end
+		return cache
+	end
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfo(id, Enum.InfoType.Asset)
+	end)
+	if ok and info and info.AssetTypeId then
+		cacheTipo[id] = info.AssetTypeId
+		return info.AssetTypeId
+	end
+	cacheTipo[id] = false
+	return nil
+end
+
+-- 11 = Shirt | 12 = Pants
+local TIPO_SHIRT, TIPO_PANTS = 11, 12
+
+--=====================================================================
+-- ESTADO
+--=====================================================================
+local aplicados = {}   -- [userId] = { [catId] = registro }
+local previews  = {}   -- [userId] = { [catId] = registro }
+local ultimoPedido = {}
+
+local function tabela(t, uid)
+	if not t[uid] then t[uid] = {} end
+	return t[uid]
+end
+
+local function removerRegistro(reg)
+	if not reg then return end
+	for _, obj in ipairs(reg.Objetos or {}) do
+		if obj and obj.Parent then
+			pcall(function() obj:Destroy() end)
+		end
+	end
+	for _, orig in ipairs(reg.Originais or {}) do
+		local obj = orig.Objeto
+		if obj and obj.Parent then
+			pcall(function() obj[orig.Propriedade] = orig.Valor end)
+		end
+	end
+	reg.Objetos = {}
+	reg.Originais = {}
+end
+
+-- Oculta temporariamente um item já equipado (para o preview não sobrepor)
+local function ocultarRegistro(reg, ocultar)
+	if not reg then return end
+	for _, obj in ipairs(reg.Objetos or {}) do
+		if obj and obj.Parent then
+			if obj:IsA("Shirt") then
+				obj.ShirtTemplate = ocultar and "" or ("rbxassetid://" .. tostring(reg.Id))
+			elseif obj:IsA("Pants") then
+				obj.PantsTemplate = ocultar and "" or ("rbxassetid://" .. tostring(reg.Id))
+			elseif obj:IsA("Accessory") then
+				local handle = obj:FindFirstChild("Handle")
+				if handle then handle.Transparency = ocultar and 1 or 0 end
+			elseif obj:IsA("BasePart") then
+				obj.Transparency = ocultar and 1 or 0
+			end
+		end
+	end
+end
+
+local function limparCategoria(armazem, uid, catId)
+	local st = armazem[uid]
+	if not st then return end
+	local reg = st[catId]
+	if reg then
+		removerRegistro(reg)
+		st[catId] = nil
+	end
+end
+
+local function limparTudo(armazem, uid)
+	local st = armazem[uid]
+	if not st then return end
+	for catId in pairs(st) do
+		removerRegistro(st[catId])
+		st[catId] = nil
+	end
+end
+
+local function enviarEstado(player)
+	local dados = {}
+	local st = aplicados[player.UserId]
+	if st then
+		for catId, reg in pairs(st) do
+			dados[catId] = reg.Id
+		end
+	end
+	RE_Estado:FireClient(player, dados)
+end
+
+local function avisar(player, texto)
+	RE_Notif:FireClient(player, texto)
+end
+
+--=====================================================================
+-- APLICAÇÃO DOS ITENS
+--=====================================================================
+local function carregarModelo(id)
+	local ok, modelo = pcall(function()
+		return InsertService:LoadAsset(id)
+	end)
+	if ok and typeof(modelo) == "Instance" then
+		return modelo
+	end
+	if modelo and typeof(modelo) == "Instance" then
+		pcall(function() modelo:Destroy() end)
+	end
+	return nil
+end
+
+local function aplicarAcessorio(character, id)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return nil, "personagem" end
+
+	local modelo = carregarModelo(id)
+	if not modelo then return nil, "carregar" end
+
+	local objetos = {}
+
+	-- 1) caminho normal: Accessory com Attachment (R6 e R15)
+	local acc = modelo:FindFirstChildWhichIsA("Accessory", true)
+	if acc then
+		local clone = acc:Clone()
+		clone.Name = "Armario_Accessory"
+		local ok = pcall(function()
+			humanoid:AddAccessory(clone)
+		end)
+		if ok and clone.Parent then
+			table.insert(objetos, clone)
+			modelo:Destroy()
+			return objetos
+		end
+		if clone then pcall(function() clone:Destroy() end) end
+	end
+
+	-- 2) fallback: peça solta soldada na cabeça (assets antigos)
+	local parte = modelo:FindFirstChildWhichIsA("BasePart", true)
+	local cabeca = character:FindFirstChild("Head")
+	if parte and cabeca then
+		local p = parte:Clone()
+		p.Name = "Armario_Part"
+		p.Anchored = false
+		p.CanCollide = false
+		p.Massless = true
+		p.Parent = character
+		p.CFrame = cabeca.CFrame * CFrame.new(0, cabeca.Size.Y * 0.5, 0)
+		local solda = Instance.new("WeldConstraint")
+		solda.Part0 = cabeca
+		solda.Part1 = p
+		solda.Parent = p
+		table.insert(objetos, p)
+		modelo:Destroy()
+		return objetos
+	end
+
+	modelo:Destroy()
+	return nil, "tipo"
+end
+
+local function aplicarRoupa(character, id, classe)
+	local objetos = {}
+	local originais = {}
+	local propriedade = (classe == "Pants") and "PantsTemplate" or "ShirtTemplate"
+
+	-- guarda e desativa as roupas originais (NÃO são destruídas)
+	for _, obj in ipairs(character:GetChildren()) do
+		if obj:IsA(classe) and obj.Name ~= "Armario_" .. classe then
+			table.insert(originais, {
+				Objeto = obj,
+				Propriedade = propriedade,
+				Valor = obj[propriedade],
+			})
+			obj[propriedade] = ""
+		end
+	end
+
+	local roupa = Instance.new(classe)
+	roupa.Name = "Armario_" .. classe
+	roupa[propriedade] = "rbxassetid://" .. tostring(id)
+	roupa.Parent = character
+	table.insert(objetos, roupa)
+
+	return objetos, originais
+end
+
+--=====================================================================
+-- APLICA UM ITEM (usado por preview e por equipar)
+--=====================================================================
+local function aplicarItem(player, categoria, item)
+	local character = player.Character
+	if not character then return nil, "personagem" end
+	if not character:FindFirstChildOfClass("Humanoid") then return nil, "personagem" end
+
+	local tipoDetectado = CFG_SRV.ValidarComMarketplace and detectarTipo(item.Id) or nil
+	local modo = categoria.Tipo
+
+	if modo == "Accessory" then
+		if tipoDetectado == TIPO_SHIRT or tipoDetectado == TIPO_PANTS then
+			return nil, "tipo"
+		end
+	elseif modo == "Shirt" then
+		if tipoDetectado and tipoDetectado ~= TIPO_SHIRT then
+			modo = "Accessory"     -- roupa em camadas / item UGC
+		end
+	elseif modo == "Pants" then
+		if tipoDetectado and tipoDetectado ~= TIPO_PANTS then
+			modo = "Accessory"
+		end
+	end
+
+	local objetos, originais
+
+	if modo == "Accessory" then
+		local lista, erro = aplicarAcessorio(character, item.Id)
+		if not lista then return nil, erro end
+		objetos = lista
+		originais = {}
+	else
+		objetos, originais = aplicarRoupa(character, item.Id, modo)
+	end
+
+	return {
+		Id = item.Id,
+		Categoria = categoria.Id,
+		Objetos = objetos,
+		Originais = originais or {},
+	}
+end
+
+--=====================================================================
+-- ANTI-SPAM
+--=====================================================================
+local function podeAgir(player)
+	local agora = os.clock()
+	local ultimo = ultimoPedido[player.UserId] or 0
+	if agora - ultimo < CFG_SRV.IntervaloMinimo then
+		return false
+	end
+	ultimoPedido[player.UserId] = agora
+	return true
+end
+
+--=====================================================================
+-- REMOTES
+--=====================================================================
+RE_Preview.OnServerEvent:Connect(function(player, catId, itemId, cancelar)
+	if not podeAgir(player) then return end
+
+	if cancelar then
+		limparCategoria(previews, player.UserId, catId)
+		local st = aplicados[player.UserId]
+		if st and st[catId] then
+			ocultarRegistro(st[catId], false)
+		end
+		return
+	end
+
+	local categoria, item = validar(catId, itemId)
+	if not categoria then return end
+
+	limparCategoria(previews, player.UserId, catId)
+
+	-- já está equipado definitivamente: não precisa de preview
+	local st = aplicados[player.UserId]
+	local equipadoReg = st and st[catId]
+	if equipadoReg and equipadoReg.Id == itemId then
+		return
+	end
+	if equipadoReg then
+		ocultarRegistro(equipadoReg, true)
+	end
+
+	local reg, erro = aplicarItem(player, categoria, item)
+	if not reg then
+		avisar(player, erro == "carregar" and Config.Textos.ErroCarregar or Config.Textos.ErroTipo)
+		return
+	end
+
+	tabela(previews, player.UserId)[catId] = reg
+	log("preview", player.Name, catId, itemId)
+end)
+
+RE_Equipar.OnServerEvent:Connect(function(player, catId, itemId)
+	if not podeAgir(player) then return end
+
+	local categoria, item = validar(catId, itemId)
+	if not categoria then return end
+
+	-- promove o preview existente (evita recarregar o asset)
+	local reg = nil
+	local pv = previews[player.UserId]
+	if pv and pv[catId] and pv[catId].Id == itemId then
+		reg = pv[catId]
+		pv[catId] = nil
+	else
+		limparCategoria(previews, player.UserId, catId)
+	end
+
+	limparCategoria(aplicados, player.UserId, catId)
+
+	-- o preview já havia guardado as roupas originais; garante que sigam ocultas
+	if reg then
+		for _, orig in ipairs(reg.Originais or {}) do
+			if orig.Objeto and orig.Objeto.Parent then
+				orig.Objeto[orig.Propriedade] = ""
+			end
+		end
+	end
+
+	if not reg then
+		local erro
+		reg, erro = aplicarItem(player, categoria, item)
+		if not reg then
+			avisar(player, erro == "carregar" and Config.Textos.ErroCarregar or Config.Textos.ErroTipo)
+			enviarEstado(player)
+			return
+		end
+	end
+
+	tabela(aplicados, player.UserId)[catId] = reg
+	enviarEstado(player)
+	log("equipado", player.Name, catId, itemId)
+end)
+
+RE_Desequipar.OnServerEvent:Connect(function(player, catId)
+	if not podeAgir(player) then return end
+	if type(catId) ~= "string" or not categorias[catId] then return end
+
+	limparCategoria(previews, player.UserId, catId)
+	limparCategoria(aplicados, player.UserId, catId)
+	enviarEstado(player)
+	log("desequipado", player.Name, catId)
+end)
+
+RE_Remover.OnServerEvent:Connect(function(player)
+	if not podeAgir(player) then return end
+	limparTudo(previews, player.UserId)
+	limparTudo(aplicados, player.UserId)
+	enviarEstado(player)
+	log("removido tudo", player.Name)
+end)
+
+RE_Solicitar.OnServerEvent:Connect(function(player)
+	enviarEstado(player)
+end)
+
+--=====================================================================
+-- CICLO DE VIDA
+--=====================================================================
+local function aoEntrar(player)
+	aplicados[player.UserId] = {}
+	previews[player.UserId] = {}
+	ultimoPedido[player.UserId] = 0
+
+	player.CharacterAdded:Connect(function()
+		-- o personagem novo não contém os itens antigos
+		aplicados[player.UserId] = {}
+		previews[player.UserId] = {}
+		enviarEstado(player)
+	end)
+end
+
+Players.PlayerAdded:Connect(aoEntrar)
+for _, p in ipairs(Players:GetPlayers()) do
+	aoEntrar(p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	aplicados[player.UserId] = nil
+	previews[player.UserId] = nil
+	ultimoPedido[player.UserId] = nil
+end)
+]]></ProtectedString>
+</Properties>
+
+</Item>
+
+</Item>
+<Item class="Folder" referent="RBX14">
+<Properties>
+<string name="Name">StarterPlayerScripts</string>
+
+</Properties>
+<Item class="LocalScript" referent="RBX13">
+<Properties>
+<string name="Name">ArmarioClient</string>
+<ProtectedString name="Source"><![CDATA[--[[
+	=====================================================================
+	ARMÁRIO 3D — CLIENTE
+	LocalScript  ->  StarterPlayer > StarterPlayerScripts > ArmarioClient
+	---------------------------------------------------------------------
+	Responsável por:
+	  • Interface 3D translúcida (fiel à referência)
+	  • Câmera Scriptable com transições por categoria (TweenService)
+	  • Máquina de estados: Fechado / Abrindo / Aberto / Fechando
+	  • Preview dos itens (solicitado ao servidor)
+	=====================================================================
+]]
+
+local Players                = game:GetService("Players")
+local ReplicatedStorage      = game:GetService("ReplicatedStorage")
+local TweenService           = game:GetService("TweenService")
+local RunService             = game:GetService("RunService")
+local ContentProvider        = game:GetService("ContentProvider")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local Config  = require(ReplicatedStorage:WaitForChild("ArmarioConfig"))
+local Remotes = ReplicatedStorage:WaitForChild("ArmarioRemotes")
+
+local RE_Preview    = Remotes:WaitForChild("PreviewItem")
+local RE_Equipar    = Remotes:WaitForChild("EquiparItem")
+local RE_Desequipar = Remotes:WaitForChild("DesequiparItem")
+local RE_Remover    = Remotes:WaitForChild("RemoverAcessorios")
+local RE_Solicitar  = Remotes:WaitForChild("SolicitarEstado")
+local RE_Estado     = Remotes:WaitForChild("EstadoAtualizado")
+local RE_Notif      = Remotes:WaitForChild("Notificacao")
+
+local UI   = Config.Interface
+local TXT  = Config.Textos
+local CATS = Config.Categorias
+
+--=====================================================================
+-- ESTADO
+--=====================================================================
+local estado            = "Fechado"   -- Fechado | Abrindo | Aberto | Fechando
+local categoriaAberta   = nil
+local itemSelecionado   = nil
+local presetAtual       = "Completa"
+local estadoServidor    = {}          -- [categoriaId] = itemId
+local cameraEmTween     = false
+local tweenCameraAtual  = nil
+local cframeValue       = Instance.new("CFrameValue")
+local cameraSalva       = nil
+local walkspeedSalvo    = nil
+local jumpPowerSalvo    = nil
+local jumpHeightSalvo   = nil
+local tarefaMensagem    = nil
+local thumbsAtuais      = {}
+local cards             = {}
+local selecionarCategoria
+local selecionarItem
+
+--=====================================================================
+-- UTILITÁRIOS
+--=====================================================================
+local function criar(classe, props, filhos)
+	local obj = Instance.new(classe)
+	local pai = nil
+	if props then
+		for k, v in pairs(props) do
+			if k == "Parent" then
+				pai = v
+			else
+				obj[k] = v
+			end
+		end
+	end
+	if filhos then
+		for _, f in ipairs(filhos) do
+			f.Parent = obj
+		end
+	end
+	if pai then
+		obj.Parent = pai
+	end
+	return obj
+end
+
+-- "CABEÇA" -> "C A B E Ç A"  (respeita UTF-8, igual à referência)
+local function espacar(texto)
+	if not UI.EspacarTexto then
+		return texto
+	end
+	local letras = {}
+	for _, codigo in utf8.codes(texto) do
+		table.insert(letras, utf8.char(codigo))
+	end
+	return table.concat(letras, " ")
+end
+
+local function acharCategoria(id)
+	for _, cat in ipairs(CATS) do
+		if cat.Id == id then
+			return cat
+		end
+	end
+	return nil
+end
+
+local function tw(obj, tempo, props, estilo, direcao)
+	local info = TweenInfo.new(
+		tempo,
+		estilo or Enum.EasingStyle.Quad,
+		direcao or Enum.EasingDirection.Out
+	)
+	local t = TweenService:Create(obj, info, props)
+	t:Play()
+	return t
+end
+
+--=====================================================================
+-- CONSTRUÇÃO DA INTERFACE
+--=====================================================================
+local gui = criar("ScreenGui", {
+	Name = "ArmarioGUI",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 50,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Enabled = false,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+
+local raiz = criar("CanvasGroup", {
+	Name = "Raiz",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	GroupTransparency = 1,
+	Parent = gui,
+})
+
+-- ---------- MENU DE CATEGORIAS (coluna esquerda) ----------
+local menu = criar("Frame", {
+	Name = "MenuCategorias",
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(UI.MargemLateral, 0, 0.5, 0),
+	Size = UDim2.fromOffset(
+		UI.CardLargura,
+		UI.CardAltura * #CATS + UI.CardEspaco * (#CATS - 1)
+	),
+	BackgroundTransparency = 1,
+	Parent = raiz,
+})
+local menuScale = criar("UIScale", { Scale = 1, Parent = menu })
+
+-- ---------- PAINEL DE ITENS ----------
+local painel = criar("CanvasGroup", {
+	Name = "PainelItens",
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(UI.MargemLateral, 0, 0.5, 0),
+	Size = UDim2.fromOffset(UI.PainelLargura, UI.PainelAltura),
+	BackgroundTransparency = 1,
+	GroupTransparency = 1,
+	Visible = false,
+	Parent = raiz,
+})
+local painelScale = criar("UIScale", { Scale = 1, Parent = painel })
+
+local painelVoltar = criar("TextButton", {
+	Name = "Voltar",
+	Position = UDim2.fromOffset(-4, -4),
+	Size = UDim2.fromOffset(30, 30),
+	BackgroundTransparency = 1,
+	Text = "<",
+	Font = Enum.Font.GothamMedium,
+	TextSize = 18,
+	TextColor3 = Color3.new(1, 1, 1),
+	TextTransparency = 0.15,
+	AutoButtonColor = false,
+	Parent = painel,
+})
+
+local painelTitulo = criar("TextLabel", {
+	Name = "Titulo",
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.new(1, 0, 0, 22),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamMedium,
+	Text = "",
+	TextSize = 12,
+	TextColor3 = Color3.new(1, 1, 1),
+	TextTransparency = 0.1,
+	Parent = painel,
+})
+
+local scroll = criar("ScrollingFrame", {
+	Name = "Itens",
+	Position = UDim2.fromOffset(0, 34),
+	Size = UDim2.new(1, 0, 1, -34),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 2,
+	ScrollBarImageColor3 = Color3.new(1, 1, 1),
+	ScrollBarImageTransparency = 0.55,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	Parent = painel,
+}, {
+	criar("UIPadding", {
+		PaddingLeft = UDim.new(0, 10),
+		PaddingRight = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 2),
+	}),
+	criar("UIGridLayout", {
+		CellSize = UDim2.fromOffset(81, 81),
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		FillDirectionMaxCells = 2,
+	}),
+})
+
+-- ---------- BOTÕES DO TOPO (fechar / remover) ----------
+local topo = criar("Frame", {
+	Name = "BotoesTopo",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -18, 0, 18),
+	Size = UDim2.fromOffset(44, 96),
+	BackgroundTransparency = 1,
+	Parent = raiz,
+})
+local topoScale = criar("UIScale", { Scale = 1, Parent = topo })
+criar("UIListLayout", {
+	Padding = UDim.new(0, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	Parent = topo,
+})
+
+local function criarBotaoIcone(nome, ordem)
+	local btn = criar("TextButton", {
+		Name = nome,
+		LayoutOrder = ordem,
+		Size = UDim2.fromOffset(44, 44),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.92,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		Parent = topo,
+	})
+	criar("UICorner", { CornerRadius = UDim.new(0, 7), Parent = btn })
+	local stroke = criar("UIStroke", {
+		Color = Color3.new(1, 1, 1),
+		Thickness = 1,
+		Transparency = 0.5,
+		Parent = btn,
+	})
+	return btn, stroke
+end
+
+local botaoFechar, strokeFechar = criarBotaoIcone("Fechar", 1)
+local botaoRemover, strokeRemover = criarBotaoIcone("Remover", 2)
+
+-- ícone X
+criar("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.44, 0.055),
+	Rotation = 45,
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BorderSizePixel = 0,
+	Parent = botaoFechar,
+}, { criar("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+criar("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.44, 0.055),
+	Rotation = -45,
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BorderSizePixel = 0,
+	Parent = botaoFechar,
+}, { criar("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+-- ícone lixeira
+criar("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.28),
+	Size = UDim2.fromScale(0.56, 0.06),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BorderSizePixel = 0,
+	Parent = botaoRemover,
+}, { criar("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+criar("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.21),
+	Size = UDim2.fromScale(0.2, 0.055),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BorderSizePixel = 0,
+	Parent = botaoRemover,
+}, { criar("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+criar("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.58),
+	Size = UDim2.fromScale(0.4, 0.44),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BorderSizePixel = 0,
+	Parent = botaoRemover,
+}, {
+	criar("UICorner", { CornerRadius = UDim.new(0, 2) }),
+	criar("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.14, 0.62),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+	}),
+})
+
+-- ---------- BARRA DE AÇÕES (rodapé central) ----------
+local acoes = criar("CanvasGroup", {
+	Name = "Acoes",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -22),
+	Size = UDim2.fromOffset(336, 36),
+	BackgroundTransparency = 1,
+	GroupTransparency = 1,
+	Visible = false,
+	Parent = raiz,
+})
+local acoesScale = criar("UIScale", { Scale = 1, Parent = acoes })
+criar("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	Padding = UDim.new(0, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Parent = acoes,
+})
+
+local function criarBotaoAcao(nome, texto, largura, ordem)
+	local btn = criar("TextButton", {
+		Name = nome,
+		LayoutOrder = ordem,
+		Size = UDim2.fromOffset(largura, 36),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.92,
+		BorderSizePixel = 0,
+		Text = texto,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 10,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextTransparency = 0.05,
+		AutoButtonColor = false,
+		Parent = acoes,
+	})
+	criar("UICorner", { CornerRadius = UDim.new(0, 7), Parent = btn })
+	local stroke = criar("UIStroke", {
+		Color = Color3.new(1, 1, 1),
+		Thickness = 1,
+		Transparency = 0.5,
+		Parent = btn,
+	})
+	return btn, stroke
+end
+
+local botaoEquipar,    strokeEquipar    = criarBotaoAcao("Equipar",    TXT.Equipar,    104, 1)
+local botaoDesequipar, strokeDesequipar = criarBotaoAcao("Desequipar", TXT.Desequipar, 116, 2)
+local botaoCancelar,   strokeCancelar   = criarBotaoAcao("Cancelar",   TXT.Cancelar,   100, 3)
+
+-- ---------- MENSAGEM DISCRETA ----------
+local mensagem = criar("TextLabel", {
+	Name = "Mensagem",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.16, 0),
+	Size = UDim2.fromOffset(0, 18),
+	AutomaticSize = Enum.AutomaticSize.X,
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamMedium,
+	Text = "",
+	TextSize = 14,
+	TextColor3 = Color3.new(1, 1, 1),
+	TextTransparency = 1,
+	TextStrokeColor3 = Color3.new(0, 0, 0),
+	TextStrokeTransparency = 0.75,
+	Parent = raiz,
+})
+local mensagemBase = UDim2.new(0.5, 0, 0.16, 0)
+
+--=====================================================================
+-- ÍCONES VETORIAIS DAS CATEGORIAS
+--=====================================================================
+local function peca(pai, x, y, w, h, rot, raio)
+	return criar("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, y),
+		Size = UDim2.fromScale(w, h),
+		Rotation = rot or 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.05,
+		BorderSizePixel = 0,
+		Parent = pai,
+	}, { criar("UICorner", { CornerRadius = UDim.new(0, raio or 2) }) })
+end
+
+local function desenharIcone(pai, forma)
+	if forma == "Chapeu" then
+		peca(pai, 0.50, 0.68, 0.80, 0.10, 0, 3)
+		peca(pai, 0.50, 0.46, 0.46, 0.34, 0, 4)
+	elseif forma == "Camisa" then
+		peca(pai, 0.50, 0.58, 0.44, 0.52, 0, 3)
+		peca(pai, 0.24, 0.38, 0.21, 0.21, -14, 3)
+		peca(pai, 0.76, 0.38, 0.21, 0.21, 14, 3)
+	elseif forma == "Calca" then
+		peca(pai, 0.50, 0.30, 0.46, 0.13, 0, 2)
+		peca(pai, 0.385, 0.60, 0.19, 0.47, 0, 2)
+		peca(pai, 0.615, 0.60, 0.19, 0.47, 0, 2)
+	end
+end
+
+--=====================================================================
+-- CARDS DE CATEGORIA
+--=====================================================================
+local function criarCard(cat, indice)
+	local card = criar("TextButton", {
+		Name = "Card_" .. cat.Id,
+		LayoutOrder = indice,
+		Position = UDim2.fromOffset(0, (indice - 1) * (UI.CardAltura + UI.CardEspaco)),
+		Size = UDim2.fromOffset(UI.CardLargura, UI.CardAltura),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.90,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		Parent = menu,
+	})
+	criar("UICorner", { CornerRadius = UDim.new(0, UI.CardRaio), Parent = card })
+	local stroke = criar("UIStroke", {
+		Color = Color3.new(1, 1, 1),
+		Thickness = 1,
+		Transparency = 0.45,
+		Parent = card,
+	})
+
+	local nome = criar("TextLabel", {
+		Name = "Nome",
+		Position = UDim2.fromOffset(0, 13),
+		Size = UDim2.new(1, 0, 0, 14),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		Text = espacar(cat.Nome),
+		TextSize = 12,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextTransparency = 0.05,
+		Parent = card,
+	})
+
+	local areaIcone = criar("Frame", {
+		Name = "AreaIcone",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.60),
+		Size = UDim2.fromScale(0.62, 0.52),
+		BackgroundTransparency = 1,
+		Parent = card,
+	})
+
+	if cat.Icone and cat.Icone ~= "" then
+		criar("ImageLabel", {
+			Name = "Imagem",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = cat.Icone,
+			ImageColor3 = Color3.new(1, 1, 1),
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = areaIcone,
+		})
+	else
+		desenharIcone(areaIcone, cat.IconeForma)
+	end
+
+	card.MouseEnter:Connect(function()
+		if categoriaAberta ~= cat.Id then
+			tw(card, 0.18, { BackgroundTransparency = 0.85 })
+			tw(stroke, 0.18, { Transparency = 0.28 })
+		end
+	end)
+	card.MouseLeave:Connect(function()
+		if categoriaAberta ~= cat.Id then
+			tw(card, 0.18, { BackgroundTransparency = 0.90 })
+			tw(stroke, 0.18, { Transparency = 0.45 })
+		end
+	end)
+
+	card.Activated:Connect(function()
+		selecionarCategoria(cat.Id)
+	end)
+
+	cards[cat.Id] = { Botao = card, Stroke = stroke, Nome = nome }
+	return card
+end
+
+-- cria os três cards na ordem do ArmarioConfig
+for i, cat in ipairs(CATS) do
+        criarCard(cat, i)
+end
+
+--=====================================================================
+-- THUMBS DE ITENS (preview oficial via rbxthumb)
+--=====================================================================
+local function urlThumb(id)
+	return string.format("rbxthumb://type=Asset&id=%d&w=150&h=150", id)
+end
+
+local function criarThumb(cat, item, ordem)
+	local btn = criar("TextButton", {
+		Name = "Item_" .. tostring(item.Id),
+		LayoutOrder = ordem,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.93,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		Parent = scroll,
+	})
+	criar("UICorner", { CornerRadius = UDim.new(0, 6), Parent = btn })
+	local stroke = criar("UIStroke", {
+		Color = Color3.new(1, 1, 1),
+		Thickness = 1,
+		Transparency = 0.55,
+		Parent = btn,
+	})
+
+	-- espaço reservado discreto (aparece se a miniatura falhar)
+	criar("Frame", {
+		Name = "Reserva",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.42, 0.42),
+		BackgroundTransparency = 1,
+		Parent = btn,
+	}, {
+		criar("UIStroke", {
+			Color = Color3.new(1, 1, 1),
+			Thickness = 1,
+			Transparency = 0.75,
+		}),
+	})
+
+	local img = criar("ImageLabel", {
+		Name = "Preview",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -8, 1, -8),
+		BackgroundTransparency = 1,
+		Image = urlThumb(item.Id),
+		ScaleType = Enum.ScaleType.Fit,
+		Parent = btn,
+	})
+
+	local marcador = criar("Frame", {
+		Name = "Marcador",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -6, 0, 6),
+		Size = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = btn,
+	}, { criar("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+	btn.Activated:Connect(function()
+		selecionarItem(cat.Id, item.Id)
+	end)
+	btn.MouseEnter:Connect(function()
+		if itemSelecionado ~= item.Id then
+			tw(stroke, 0.15, { Transparency = 0.25 })
+		end
+	end)
+	btn.MouseLeave:Connect(function()
+		if itemSelecionado ~= item.Id then
+			tw(stroke, 0.15, { Transparency = 0.55 })
+		end
+	end)
+
+	thumbsAtuais[item.Id] = { Botao = btn, Stroke = stroke, Marcador = marcador, Imagem = img }
+
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync({ img })
+		end)
+	end)
+
+	return btn
+end
+
+--=====================================================================
+-- LAYOUT RESPONSIVO
+--=====================================================================
+local layoutLarguraCard = UI.CardLargura
+
+local function aplicarLayout()
+	local vp = camera.ViewportSize
+	local base = math.clamp(vp.Y / 1080, UI.EscalaMinima, UI.EscalaMaxima)
+
+	-- Cards com tamanho DINÂMICO: o texto permanece legível em qualquer tela
+	local alt   = math.clamp(vp.Y * 0.235, 80, UI.CardAltura)
+	local larg  = alt * 0.88
+	local gap   = math.max(4, alt * 0.05)
+	local texto = math.clamp(alt * 0.062, 8.5, 12)
+
+	layoutLarguraCard = larg
+	menuScale.Scale = 1
+
+	for i, cat in ipairs(CATS) do
+		local ref = cards[cat.Id]
+		if ref then
+			ref.Botao.Size = UDim2.fromOffset(larg, alt)
+			ref.Botao.Position = UDim2.fromOffset(0, (i - 1) * (alt + gap))
+			ref.Nome.TextSize = texto
+			ref.Nome.Position = UDim2.fromOffset(0, math.max(8, alt * 0.065))
+			ref.Nome.Size = UDim2.new(1, 0, 0, math.max(12, alt * 0.08))
+		end
+	end
+	menu.Size = UDim2.fromOffset(larg, alt * #CATS + gap * (#CATS - 1))
+
+	-- UIScale com piso de segurança para toque confortável no celular
+	painelScale.Scale = math.max(base, 0.70)
+	acoesScale.Scale  = math.max(base, 0.80)
+	topoScale.Scale   = math.max(base, 0.80)
+
+	local px = vp.X * UI.MargemLateral
+	painel.Position = UDim2.new(0, px + larg + gap * 2, 0.5, 0)
+
+	mensagemBase = UDim2.new(0.5, larg * 0.25, 0.16, 0)
+	mensagem.Position = mensagemBase
+end
+
+--=====================================================================
+-- CÂMERA
+--=====================================================================
+local function calcularAlvo()
+	local char = player.Character
+	if not char then return nil end
+	local hrp  = char:FindFirstChild("HumanoidRootPart")
+	local head = char:FindFirstChild("Head")
+	if not hrp then return nil end
+
+	local cf, size = char:GetBoundingBox()
+	local altura = math.max(size.Y, 2)
+	local preset = Config.Cameras[presetAtual] or Config.Cameras.Completa
+
+	local foco
+	if preset.Foco == "Cabeca" and head then
+		foco = head.Position - Vector3.new(0, altura * 0.04, 0)
+	elseif preset.Foco == "Tronco" then
+		foco = cf.Position + Vector3.new(0, altura * 0.10, 0)
+	elseif preset.Foco == "Pernas" then
+		foco = cf.Position - Vector3.new(0, altura * 0.22, 0)
+	else
+		foco = cf.Position
+	end
+
+	local span = altura * preset.Span
+	local fov  = math.rad(camera.FieldOfView)
+	local dist = (span * 0.5) / math.tan(fov * 0.5) * (preset.Margem or 1.1)
+
+	local frente  = hrp.CFrame.LookVector
+	local direita = frente:Cross(Vector3.yAxis)
+	if direita.Magnitude < 0.001 then
+		direita = Vector3.xAxis
+	else
+		direita = direita.Unit
+	end
+
+	-- desloca o enquadramento para o personagem ficar à direita dos cards
+	foco = foco - direita * (span * (preset.Lateral or 0))
+
+	local pos = foco + frente * dist
+
+	if Config.Camera.AntiClip then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { char }
+		local hit = workspace:Raycast(foco, frente * dist, params)
+		if hit then
+			dist = math.max(2, hit.Distance - 0.7)
+			pos  = foco + frente * dist
+		end
+	end
+
+	return CFrame.lookAt(pos, foco)
+end
+
+local function aoRenderizar(dt)
+	if estado == "Fechado" then return end
+	local alvo = calcularAlvo()
+	if not alvo then return end
+
+	if cameraEmTween then
+		camera.CFrame = cframeValue.Value
+	else
+		local atual = cframeValue.Value
+		local novo  = atual:Lerp(alvo, math.clamp(dt * Config.Camera.Suavidade, 0, 1))
+		cframeValue.Value = novo
+		camera.CFrame = novo
+	end
+end
+
+local function moverCamera()
+	local alvo = calcularAlvo()
+	if not alvo then return end
+	if tweenCameraAtual then
+		tweenCameraAtual:Cancel()
+		tweenCameraAtual = nil
+	end
+	cameraEmTween = true
+	local t = TweenService:Create(
+		cframeValue,
+		TweenInfo.new(Config.Camera.Duracao, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Value = alvo }
+	)
+	tweenCameraAtual = t
+	t.Completed:Once(function()
+		if tweenCameraAtual == t then
+			tweenCameraAtual = nil
+			cameraEmTween = false
+		end
+	end)
+	t:Play()
+end
+
+local function restaurarCamera()
+	if not cameraSalva then return end
+	camera.CameraType    = cameraSalva.Tipo
+	camera.CameraSubject = cameraSalva.Sujeito
+	camera.FieldOfView   = cameraSalva.FOV
+	cameraSalva = nil
+end
+
+local function congelarPersonagem()
+	local char = player.Character
+	local hum  = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	walkspeedSalvo  = hum.WalkSpeed
+	jumpPowerSalvo  = hum.JumpPower
+	jumpHeightSalvo = hum.JumpHeight
+	hum.WalkSpeed  = 0
+	hum.JumpPower  = 0
+	hum.JumpHeight = 0
+end
+
+local function liberarPersonagem()
+	local char = player.Character
+	local hum  = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	hum.WalkSpeed  = walkspeedSalvo or 16
+	hum.JumpPower  = jumpPowerSalvo or 50
+	hum.JumpHeight = jumpHeightSalvo or 7.2
+	walkspeedSalvo, jumpPowerSalvo, jumpHeightSalvo = nil, nil, nil
+end
+
+--=====================================================================
+-- INTERFACE — ATUALIZAÇÕES
+--=====================================================================
+local function atualizarCards()
+	for id, ref in pairs(cards) do
+		local ativo = (categoriaAberta == id)
+		tw(ref.Botao, 0.2, { BackgroundTransparency = ativo and 0.80 or 0.90 })
+		tw(ref.Stroke, 0.2, { Transparency = ativo and 0.05 or 0.45 })
+		tw(ref.Nome, 0.2, { TextTransparency = ativo and 0 or 0.05 })
+	end
+end
+
+local function atualizarThumbs()
+	for id, ref in pairs(thumbsAtuais) do
+		local selecionado = (itemSelecionado == id)
+		local equipado    = (estadoServidor[categoriaAberta] == id)
+		tw(ref.Stroke, 0.15, { Transparency = selecionado and 0 or (equipado and 0.2 or 0.55) })
+		tw(ref.Botao, 0.15, { BackgroundTransparency = selecionado and 0.86 or 0.93 })
+		ref.Marcador.Visible = equipado
+	end
+end
+
+local function atualizarAcoes()
+	local equipado = categoriaAberta and estadoServidor[categoriaAberta]
+	local temSelecao = itemSelecionado ~= nil
+
+	botaoEquipar.Visible = temSelecao
+	botaoCancelar.Visible = temSelecao
+	botaoDesequipar.Visible = equipado ~= nil
+end
+
+local function mostrarMensagem(texto)
+	if not texto or texto == "" then return end
+	if tarefaMensagem then
+		task.cancel(tarefaMensagem)
+		tarefaMensagem = nil
+	end
+	mensagem.Text = texto
+	mensagem.TextTransparency = 1
+	mensagem.Position = mensagemBase + UDim2.fromOffset(0, 6)
+	tw(mensagem, 0.3, { TextTransparency = 0, Position = mensagemBase })
+
+	tarefaMensagem = task.delay(3.6, function()
+		tw(mensagem, 0.5, { TextTransparency = 1 })
+		tarefaMensagem = nil
+	end)
+end
+
+--=====================================================================
+-- FLUXO: CATEGORIA / ITEM
+--=====================================================================
+selecionarCategoria = function(id)
+	if estado ~= "Aberto" then return end
+
+	-- clicar na categoria já aberta = voltar
+	if categoriaAberta == id then
+		if itemSelecionado then
+			RE_Preview:FireServer(id, itemSelecionado, true)
+		end
+		categoriaAberta = nil
+		itemSelecionado = nil
+		presetAtual = "Completa"
+		moverCamera()
+		atualizarCards()
+		acoes.Visible = false
+		tw(painel, 0.22, { GroupTransparency = 1 })
+		task.delay(0.22, function()
+			if categoriaAberta == nil then
+				painel.Visible = false
+			end
+		end)
+		return
+	end
+
+	local cat = acharCategoria(id)
+	if not cat then return end
+
+	-- cancela preview anterior
+	if categoriaAberta and itemSelecionado then
+		RE_Preview:FireServer(categoriaAberta, itemSelecionado, true)
+	end
+
+	categoriaAberta = id
+	itemSelecionado = nil
+	presetAtual = cat.Camera or "Completa"
+
+	for _, c in ipairs(scroll:GetChildren()) do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	thumbsAtuais = {}
+	for i, item in ipairs(cat.Itens) do
+		criarThumb(cat, item, i)
+	end
+	scroll.CanvasPosition = Vector2.zero
+
+	painelTitulo.Text = espacar(cat.Nome)
+	painel.Visible = true
+	painel.GroupTransparency = 1
+	local px = camera.ViewportSize.X * UI.MargemLateral
+	local destino = UDim2.new(0, px + layoutLarguraCard + 18, 0.5, 0)
+	painel.Position = destino - UDim2.fromOffset(14, 0)
+	tw(painel, 0.28, { GroupTransparency = 0, Position = destino })
+
+	acoes.Visible = false
+	acoes.GroupTransparency = 1
+
+	moverCamera()
+	atualizarCards()
+	atualizarThumbs()
+	mostrarMensagem(cat.Mensagem)
+end
+
+selecionarItem = function(catId, itemId)
+	if estado ~= "Aberto" then return end
+	if categoriaAberta ~= catId then return end
+
+	itemSelecionado = itemId
+	RE_Preview:FireServer(catId, itemId)
+
+	atualizarThumbs()
+	acoes.Visible = true
+	acoes.GroupTransparency = 0
+	atualizarAcoes()
+end
+
+local function limparSelecao(cancelarPreview)
+	if cancelarPreview and categoriaAberta and itemSelecionado then
+		RE_Preview:FireServer(categoriaAberta, itemSelecionado, true)
+	end
+	itemSelecionado = nil
+	atualizarThumbs()
+	acoes.Visible = false
+end
+
+--=====================================================================
+-- ABRIR / FECHAR
+--=====================================================================
+local function abrir()
+	if estado ~= "Fechado" then return end
+	local char = player.Character
+	local hum  = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 then return end
+
+	estado = "Abrindo"
+
+	gui.Enabled = true
+	aplicarLayout()
+	raiz.GroupTransparency = 1
+
+	cameraSalva = {
+		Tipo    = camera.CameraType,
+		Sujeito = camera.CameraSubject,
+		FOV     = camera.FieldOfView,
+	}
+	camera.CameraType  = Enum.CameraType.Scriptable
+	camera.FieldOfView = Config.Camera.FOV
+
+	congelarPersonagem()
+
+	categoriaAberta = nil
+	itemSelecionado = nil
+	presetAtual = "Completa"
+	painel.Visible = false
+	painel.GroupTransparency = 1
+	acoes.Visible = false
+	acoes.GroupTransparency = 1
+	mensagem.TextTransparency = 1
+	atualizarCards()
+
+	local alvo = calcularAlvo()
+	if alvo then
+		cframeValue.Value = alvo
+		camera.CFrame = alvo
+	end
+	cameraEmTween = false
+	RunService:BindToRenderStep("ArmarioCamera", Enum.RenderPriority.Camera.Value + 1, aoRenderizar)
+
+	RE_Solicitar:FireServer()
+
+	local t = tw(raiz, 0.4, { GroupTransparency = 0 })
+	t.Completed:Once(function()
+		if estado == "Abrindo" then
+			estado = "Aberto"
+		end
+	end)
+end
+
+local function fechar()
+	if estado ~= "Aberto" and estado ~= "Abrindo" then return end
+	estado = "Fechando"
+
+	if categoriaAberta and itemSelecionado then
+		RE_Preview:FireServer(categoriaAberta, itemSelecionado, true)
+	end
+	categoriaAberta = nil
+	itemSelecionado = nil
+	thumbsAtuais = {}
+	painel.Visible = false
+	acoes.Visible = false
+
+	tw(raiz, 0.28, { GroupTransparency = 1 })
+
+	if tweenCameraAtual then
+		tweenCameraAtual:Cancel()
+		tweenCameraAtual = nil
+	end
+	local destino = cameraSalva and cameraSalva.CFrame or camera.CFrame
+	cameraEmTween = true
+	local t = TweenService:Create(
+		cframeValue,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Value = destino }
+	)
+	t.Completed:Once(function()
+		RunService:UnbindFromRenderStep("ArmarioCamera")
+		cameraEmTween = false
+		restaurarCamera()
+		liberarPersonagem()
+		gui.Enabled = false
+		raiz.GroupTransparency = 1
+		estado = "Fechado"
+	end)
+	t:Play()
+end
+
+--=====================================================================
+-- EVENTOS
+--=====================================================================
+botaoFechar.Activated:Connect(fechar)
+painelVoltar.Activated:Connect(function()
+	if categoriaAberta then
+		selecionarCategoria(categoriaAberta)
+	end
+end)
+
+botaoRemover.Activated:Connect(function()
+	if estado ~= "Aberto" then return end
+	RE_Remover:FireServer()
+	limparSelecao(false)
+	mostrarMensagem(TXT.RemovidoTudo)
+end)
+
+botaoEquipar.Activated:Connect(function()
+	if estado ~= "Aberto" or not categoriaAberta or not itemSelecionado then return end
+	RE_Equipar:FireServer(categoriaAberta, itemSelecionado)
+	itemSelecionado = nil
+	atualizarThumbs()
+	acoes.Visible = true
+	atualizarAcoes()
+	mostrarMensagem(TXT.Equipado)
+end)
+
+botaoDesequipar.Activated:Connect(function()
+	if estado ~= "Aberto" or not categoriaAberta then return end
+	RE_Desequipar:FireServer(categoriaAberta)
+	itemSelecionado = nil
+	atualizarThumbs()
+	acoes.Visible = false
+	mostrarMensagem(TXT.Desequipado)
+end)
+
+botaoCancelar.Activated:Connect(function()
+	limparSelecao(true)
+end)
+
+RE_Estado.OnClientEvent:Connect(function(dados)
+	estadoServidor = dados or {}
+	atualizarThumbs()
+	if acoes.Visible then
+		atualizarAcoes()
+	end
+end)
+
+RE_Notif.OnClientEvent:Connect(function(texto)
+	if estado == "Aberto" or estado == "Abrindo" then
+		mostrarMensagem("> " .. tostring(texto))
+	end
+end)
+
+ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
+	if plr ~= player then return end
+	if prompt.Name ~= Config.Interacao.NomePrompt then return end
+	abrir()
+end)
+
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	if estado ~= "Fechado" then
+		aplicarLayout()
+	end
+end)
+
+-- morte / respawn
+local function observarPersonagem(char)
+	local hum = char:WaitForChild("Humanoid", 5)
+	if not hum then return end
+	hum.Died:Connect(function()
+		if estado ~= "Fechado" then
+			-- fecha imediatamente sem animação de câmera
+			RunService:UnbindFromRenderStep("ArmarioCamera")
+			cameraEmTween = false
+			restaurarCamera()
+			estado = "Fechado"
+			gui.Enabled = false
+			raiz.GroupTransparency = 1
+			categoriaAberta = nil
+			itemSelecionado = nil
+		end
+	end)
+end
+
+if player.Character then
+	observarPersonagem(player.Character)
+end
+player.CharacterAdded:Connect(function(char)
+	if estado ~= "Fechado" then
+		RunService:UnbindFromRenderStep("ArmarioCamera")
+		cameraEmTween = false
+		restaurarCamera()
+		estado = "Fechado"
+		gui.Enabled = false
+		raiz.GroupTransparency = 1
+	end
+	observarPersonagem(char)
+end)
+
+aplicarLayout()
+]]></ProtectedString>
+</Properties>
+
+</Item>
+
+</Item>
+<Item class="Folder" referent="RBX20">
+<Properties>
+<string name="Name">Workspace</string>
+
+</Properties>
+<Item class="Model" referent="RBX19">
+<Properties>
+<string name="Name">Armario</string>
+
+</Properties>
+<Item class="Part" referent="RBX16">
+<Properties>
+<string name="Name">Piso</string>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">true</bool>
+<float name="Transparency">0.0</float>
+<Vector3 name="size"><X>10</X><Y>0.4</Y><Z>10</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0.2</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+</Properties>
+
+</Item>
+<Item class="Part" referent="RBX17">
+<Properties>
+<string name="Name">Interacao</string>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<float name="Transparency">1.0</float>
+<Vector3 name="size"><X>4</X><Y>6</Y><Z>1</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>3</Y><Z>4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+</Properties>
+<Item class="ProximityPrompt" referent="RBX15">
+<Properties>
+<string name="Name">AbrirArmario</string>
+<string name="ActionText">ABRIR ARMÁRIO</string>
+<string name="ObjectText">Provador</string>
+<float name="HoldDuration">0</float>
+<float name="MaxActivationDistance">10</float>
+<bool name="RequiresLineOfSight">false</bool>
+</Properties>
+
+</Item>
+
+</Item>
+<Item class="Part" referent="RBX18">
+<Properties>
+<string name="Name">CameraReferencia</string>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<float name="Transparency">1.0</float>
+<Vector3 name="size"><X>0.4</X><Y>0.4</Y><Z>0.4</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>3</Y><Z>9</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+</Properties>
+
+</Item>
+
+</Item>
+
+</Item>
+
+</Item>
+</roblox>
