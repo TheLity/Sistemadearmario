@@ -1,0 +1,424 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <Item class="Folder" referent="RBX03f8c99e86d448dd">
+    <Properties>
+      <string name="Name">Armario3D_Instalacao</string>
+    </Properties>
+    <Item class="Folder" referent="RBX630f5a0848064aeb">
+      <Properties>
+        <string name="Name">ReplicatedStorage</string>
+      </Properties>
+      <Item class="Folder" referent="RBXac83effa39224ff4">
+        <Properties>
+          <string name="Name">Armario3D</string>
+        </Properties>
+        <Item class="Folder" referent="RBX0630eb7aa265477e">
+          <Properties>
+            <string name="Name">Modules</string>
+          </Properties>
+          <Item class="ModuleScript" referent="RBX0d57920eac6b47e5">
+            <Properties>
+              <string name="Name">Config</string>
+              <ProtectedString name="Source">--[[
+ ARMARIO 3D | CONFIGURACAO CENTRAL
+ Edite os IDs e nomes nesta tabela. IDs fornecidos no projeto foram mantidos.
+]]
+local Config = {}
+Config.DataStoreName = "Armario3D_Dados_v1"
+Config.PromptPartName = "armário"
+Config.Categories = {
+    {Name = "Cabeça", Key = "Head", Items = {
+        {Name = "Cabeça 01", Id = 18686999160, Type = "Hat"},
+        {Name = "Cabeça 02", Id = 123884539532785, Type = "Hat"},
+        {Name = "Cabeça 03", Id = 73829646646342, Type = "Hat"},
+        {Name = "Cabeça 04", Id = 129800816563460, Type = "Hat"},
+        {Name = "Cabeça 05", Id = 115104209457283, Type = "Hat"},
+        {Name = "Cabeça 06", Id = 10788217931, Type = "Hat"},
+    }},
+    {Name = "Camisas", Key = "Shirt", Items = {
+        {Name = "Camisa 01", Id = 9664959273, Type = "Shirt"},
+    }},
+    {Name = "Calças", Key = "Pants", Items = {
+        {Name = "Calça 01", Id = 4803058669, Type = "Pants"},
+    }},
+}
+return Config
+</ProtectedString>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Folder" referent="RBX53b23a37cb0f4546">
+          <Properties>
+            <string name="Name">Remotes</string>
+          </Properties>
+          <Item class="RemoteEvent" referent="RBX24c6d9b8322b4e82">
+            <Properties>
+              <string name="Name">ApplyItem</string>
+            </Properties>
+          </Item>
+          <Item class="RemoteEvent" referent="RBX6de91ddee91f4954">
+            <Properties>
+              <string name="Name">ClearAccessories</string>
+            </Properties>
+          </Item>
+          <Item class="RemoteEvent" referent="RBXd787a6a440fd4329">
+            <Properties>
+              <string name="Name">RemoveItem</string>
+            </Properties>
+          </Item>
+          <Item class="RemoteFunction" referent="RBX8b0c00efd6df4bf3">
+            <Properties>
+              <string name="Name">GetData</string>
+            </Properties>
+          </Item>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="RBX2e737c1812414eef">
+      <Properties>
+        <string name="Name">ServerScriptService</string>
+      </Properties>
+      <Item class="Script" referent="RBX3ba657de3a064f93">
+        <Properties>
+          <string name="Name">Armario3D_Server</string>
+          <ProtectedString name="Source">-- ARMARIO 3D | SERVIDOR
+-- Valida os IDs, aplica as roupas e persiste a seleção do jogador.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local DataStoreService = game:GetService("DataStoreService")
+local package = ReplicatedStorage:WaitForChild("Armario3D")
+local Config = require(package:WaitForChild("Modules"):WaitForChild("Config"))
+local Remotes = package:WaitForChild("Remotes")
+local ApplyEvent = Remotes:WaitForChild("ApplyItem")
+local ClearEvent = Remotes:WaitForChild("ClearAccessories")
+local RemoveEvent = Remotes:WaitForChild("RemoveItem")
+local GetData = Remotes:WaitForChild("GetData")
+local store = DataStoreService:GetDataStore(Config.DataStoreName)
+local cache = {}
+
+local allowed = {}
+for _, category in ipairs(Config.Categories) do
+    for _, entry in ipairs(category.Items) do
+        allowed[tostring(entry.Id)] = {key = category.Key, type = entry.Type}
+    end
+end
+
+local function loadPlayer(player)
+    local ok, data = pcall(function() return store:GetAsync("u_" .. player.UserId) end)
+    cache[player] = (ok and type(data) == "table") and data or {}
+    if not ok then warn("[Armario3D] Falha ao carregar dados de " .. player.Name) end
+end
+local function savePlayer(player)
+    local data = cache[player]
+    if not data then return end
+    local ok, err = pcall(function()
+        store:SetAsync("u_" .. player.UserId, data)
+    end)
+    if not ok then warn("[Armario3D] Falha ao salvar: " .. tostring(err)) end
+end
+
+local function applySaved(player)
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    local data = cache[player] or {}
+    local ok, desc = pcall(function() return humanoid:GetAppliedDescription() end)
+    if not ok or not desc then return end
+    if data.Head then desc.HatAccessory = tostring(data.Head) end
+    if data.Shirt then desc.Shirt = tonumber(data.Shirt) or 0 end
+    if data.Pants then desc.Pants = tonumber(data.Pants) or 0 end
+    pcall(function() humanoid:ApplyDescriptionReset(desc) end)
+    desc:Destroy()
+end
+
+Players.PlayerAdded:Connect(function(player)
+    loadPlayer(player)
+    player.CharacterAdded:Connect(function()
+        task.wait(1)
+        applySaved(player)
+    end)
+end)
+for _, player in ipairs(Players:GetPlayers()) do loadPlayer(player) end
+Players.PlayerRemoving:Connect(function(player) savePlayer(player); cache[player] = nil end)
+game:BindToClose(function()
+    for _, player in ipairs(Players:GetPlayers()) do savePlayer(player) end
+end)
+
+GetData.OnServerInvoke = function(player)
+    return cache[player] or {}
+end
+
+ApplyEvent.OnServerEvent:Connect(function(player, assetId)
+    if typeof(assetId) ~= "number" then return end
+    local entry = allowed[tostring(assetId)]
+    if not entry then return end
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    local ok, desc = pcall(function() return humanoid:GetAppliedDescription() end)
+    if not ok or not desc then return end
+    if entry.key == "Head" then
+        desc.HatAccessory = tostring(assetId)
+    elseif entry.key == "Shirt" then
+        desc.Shirt = assetId
+    elseif entry.key == "Pants" then
+        desc.Pants = assetId
+    end
+    local applied = pcall(function() humanoid:ApplyDescriptionReset(desc) end)
+    desc:Destroy()
+    if applied then
+        cache[player] = cache[player] or {}
+        cache[player][entry.key] = assetId
+        task.defer(savePlayer, player)
+    end
+end)
+
+RemoveEvent.OnServerEvent:Connect(function(player, key)
+    if key ~= "Head" and key ~= "Shirt" and key ~= "Pants" then return end
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    local ok, desc = pcall(function() return humanoid:GetAppliedDescription() end)
+    if not ok or not desc then return end
+    if key == "Head" then desc.HatAccessory = ""
+    elseif key == "Shirt" then desc.Shirt = 0
+    elseif key == "Pants" then desc.Pants = 0 end
+    pcall(function() humanoid:ApplyDescriptionReset(desc) end)
+    desc:Destroy()
+    cache[player] = cache[player] or {}; cache[player][key] = nil
+    task.defer(savePlayer, player)
+end)
+
+ClearEvent.OnServerEvent:Connect(function(player)
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    local ok, desc = pcall(function() return humanoid:GetAppliedDescription() end)
+    if not ok or not desc then return end
+    desc.HatAccessory = ""
+    desc.HairAccessory = ""
+    desc.FaceAccessory = ""
+    desc.NeckAccessory = ""
+    desc.ShouldersAccessory = ""
+    desc.FrontAccessory = ""
+    desc.BackAccessory = ""
+    desc.WaistAccessory = ""
+    pcall(function() humanoid:ApplyDescriptionReset(desc) end)
+    desc:Destroy()
+    cache[player] = cache[player] or {}
+    cache[player].Head = nil
+    task.defer(savePlayer, player)
+end)
+</ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="RBXf82e757939304866">
+      <Properties>
+        <string name="Name">StarterPlayer</string>
+      </Properties>
+      <Item class="Folder" referent="RBX54ab3db22fd54092">
+        <Properties>
+          <string name="Name">StarterPlayerScripts</string>
+        </Properties>
+        <Item class="LocalScript" referent="RBXff76ffa505ee408a">
+          <Properties>
+            <string name="Name">Armario3D_Client</string>
+            <ProtectedString name="Source">-- ARMARIO 3D | CLIENTE
+-- Cria a interface, preview 3D, câmera e interação com o ProximityPrompt manual.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local package = ReplicatedStorage:WaitForChild("Armario3D")
+local Config = require(package:WaitForChild("Modules"):WaitForChild("Config"))
+local Remotes = package:WaitForChild("Remotes")
+local ApplyEvent = Remotes:WaitForChild("ApplyItem")
+local ClearEvent = Remotes:WaitForChild("ClearAccessories")
+local RemoveEvent = Remotes:WaitForChild("RemoveItem")
+local GetData = Remotes:WaitForChild("GetData")
+
+local gui, previewWorld, previewCamera
+local open = false
+local oldCameraType, oldCameraSubject, oldCameraCFrame, oldFov
+local currentCategory = 1
+local selectedId
+local saved = {}
+local previewCharacter
+local cameraTween
+local connections = {}
+local uiConnections = {}
+
+local COLORS = {panel=Color3.fromRGB(14,16,21), panel2=Color3.fromRGB(22,25,32), text=Color3.fromRGB(240,242,247), muted=Color3.fromRGB(145,153,166), accent=Color3.fromRGB(190,205,225), line=Color3.fromRGB(65,72,84)}
+local function connect(signal, fn)
+    local c = signal:Connect(fn); table.insert(connections,c); return c
+end
+local function connectUI(signal, fn)
+    local c = signal:Connect(fn); table.insert(uiConnections,c); return c
+end
+local function clearUIConnections()
+    for _,c in ipairs(uiConnections) do if c.Connected then c:Disconnect() end end
+    table.clear(uiConnections)
+end
+local function round(obj, radius)
+    local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,radius or 10); c.Parent=obj
+end
+local function stroke(obj, transparency)
+    local s=Instance.new("UIStroke"); s.Color=COLORS.line; s.Transparency=transparency or .45; s.Thickness=1; s.Parent=obj
+end
+local function label(parent, text, size, pos, font, color)
+    local t=Instance.new("TextLabel"); t.BackgroundTransparency=1; t.Text=text; t.TextSize=size; t.Position=pos; t.Font=font or Enum.Font.Gotham; t.TextColor3=color or COLORS.text; t.TextXAlignment=Enum.TextXAlignment.Left; t.Parent=parent; return t
+end
+local function button(parent, text, size, pos)
+    local b=Instance.new("TextButton"); b.AutoButtonColor=false; b.Text=text; b.TextSize=13; b.Font=Enum.Font.GothamMedium; b.TextColor3=COLORS.text; b.BackgroundColor3=COLORS.panel2; b.Size=size; b.Position=pos; b.Parent=parent; round(b,9); stroke(b,.65); return b
+end
+
+local function buildGui()
+    gui=Instance.new("ScreenGui"); gui.Name="Armario3D_Interface"; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.DisplayOrder=40
+    local root=Instance.new("Frame"); root.Name="Root"; root.AnchorPoint=Vector2.new(.5,.5); root.Position=UDim2.fromScale(.5,.5); root.Size=UDim2.fromScale(.78,.76); root.BackgroundColor3=COLORS.panel; root.BackgroundTransparency=.12; root.Parent=gui; round(root,18); stroke(root,.25)
+    local scale=Instance.new("UIScale"); scale.Scale=UserInputService.TouchEnabled and .88 or 1; scale.Parent=root
+    local top=Instance.new("Frame"); top.BackgroundTransparency=1; top.Size=UDim2.new(1,-36,0,54); top.Position=UDim2.fromOffset(18,10); top.Parent=root
+    label(top,"VESTIÁRIO",18,UDim2.fromOffset(2,5),Enum.Font.GothamBold)
+    label(top,"PERSONALIZE SEU UNIFORME",9,UDim2.fromOffset(3,29),Enum.Font.Gotham, COLORS.muted)
+    local close=button(top,"✕",UDim2.fromOffset(38,36),UDim2.new(1,-38,0,4)); close.TextSize=16
+    local body=Instance.new("Frame"); body.BackgroundTransparency=1; body.Position=UDim2.fromOffset(18,70); body.Size=UDim2.new(1,-36,1,-88); body.Parent=root
+    local nav=Instance.new("Frame"); nav.BackgroundTransparency=1; nav.Size=UDim2.new(.29,-8,1,0); nav.Parent=body
+    label(nav,"CATEGORIAS",10,UDim2.fromOffset(2,2),Enum.Font.GothamBold,COLORS.muted)
+    local list=Instance.new("Frame"); list.Name="CategoryList"; list.BackgroundTransparency=1; list.Position=UDim2.fromOffset(0,28); list.Size=UDim2.new(1,0,.34,0); list.Parent=nav
+    local layout=Instance.new("UIListLayout"); layout.Padding=UDim.new(0,7); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=list
+    local itemList=Instance.new("ScrollingFrame"); itemList.Name="ItemList"; itemList.BackgroundTransparency=1; itemList.BorderSizePixel=0; itemList.Position=UDim2.new(0,0,.39,0); itemList.Size=UDim2.new(1,0,.49,0); itemList.ScrollBarThickness=3; itemList.CanvasSize=UDim2.new(); itemList.AutomaticCanvasSize=Enum.AutomaticSize.Y; itemList.Parent=nav
+    local itemLayout=Instance.new("UIListLayout"); itemLayout.Padding=UDim.new(0,6); itemLayout.SortOrder=Enum.SortOrder.LayoutOrder; itemLayout.Parent=itemList
+    local clear=button(nav,"REMOVER ACESSÓRIOS",UDim2.new(1,0,0,38),UDim2.new(0,1,-38)); clear.TextSize=10
+    local right=Instance.new("Frame"); right.BackgroundTransparency=1; right.Position=UDim2.new(.29,8,0,0); right.Size=UDim2.new(.71,-8,1,0); right.Parent=body
+    local viewport=Instance.new("ViewportFrame"); viewport.Name="Preview3D"; viewport.BackgroundColor3=Color3.fromRGB(9,11,15); viewport.BackgroundTransparency=.1; viewport.Size=UDim2.new(1,0,.72,0); viewport.Parent=right; round(viewport,14); stroke(viewport,.7)
+    previewWorld=Instance.new("WorldModel"); previewWorld.Parent=viewport
+    previewCamera=Instance.new("Camera"); previewCamera.Parent=viewport; viewport.CurrentCamera=previewCamera
+    label(right,"PRÉ-VISUALIZAÇÃO",9,UDim2.new(0,0,.72,8),Enum.Font.GothamBold,COLORS.muted)
+    local itemName=label(right,"Selecione um item",14,UDim2.new(0,0,.72,25),Enum.Font.GothamMedium)
+    local equip=button(right,"EQUIPAR",UDim2.new(.58,0,0,42),UDim2.new(0,0,1,-46)); equip.BackgroundColor3=Color3.fromRGB(49,62,80)
+    local status=label(right,"As alterações são salvas automaticamente",9,UDim2.new(.61,0,1,-35),Enum.Font.Gotham,COLORS.muted); status.TextXAlignment=Enum.TextXAlignment.Center; status.Size=UDim2.new(.39,0,0,24); status.TextWrapped=true
+    gui.Parent=player:WaitForChild("PlayerGui")
+    return root, list, itemList, close, clear, equip, itemName, viewport
+end
+
+local function cameraToWardrobe()
+    local char=player.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); local head=char and char:FindFirstChild("Head")
+    if not hrp then return end
+    local heights={1.8,0.65,-0.65}
+    local focus=hrp.Position+Vector3.new(0,heights[currentCategory] or 1,0)
+    local look=hrp.CFrame.LookVector
+    local target=CFrame.lookAt(focus+look*7,focus)
+    if cameraTween then cameraTween:Cancel() end
+    cameraTween=TweenService:Create(camera,TweenInfo.new(.65,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{CFrame=target,FieldOfView=48})
+    cameraTween:Play()
+end
+local function updatePreview()
+    if not previewWorld then return end
+    previewWorld:ClearAllChildren()
+    local char=player.Character
+    if not char then return end
+    local clone=char:Clone(); clone.Name="PreviewCharacter"
+    for _,d in ipairs(clone:GetDescendants()) do
+        if d:IsA("Script") or d:IsA("LocalScript") then d:Destroy() end
+        if d:IsA("BasePart") then d.Anchored=true; d.CanCollide=false end
+    end
+    clone.Parent=previewWorld; previewCharacter=clone
+    local hum=clone:FindFirstChildOfClass("Humanoid")
+    local root=clone:FindFirstChild("HumanoidRootPart")
+    if root then clone:PivotTo(CFrame.new(0,0,0)*CFrame.Angles(0,math.rad(180),0)) end
+    if hum and selectedId then
+        local category=Config.Categories[currentCategory]
+        local ok,desc=pcall(function() return hum:GetAppliedDescription() end)
+        if ok and desc then
+            if category.Key=="Head" then desc.HatAccessory=tostring(selectedId)
+            elseif category.Key=="Shirt" then desc.Shirt=selectedId
+            elseif category.Key=="Pants" then desc.Pants=selectedId end
+            pcall(function() hum:ApplyDescriptionReset(desc) end); desc:Destroy()
+            for _,d in ipairs(clone:GetDescendants()) do if d:IsA("BasePart") then d.Anchored=true; d.CanCollide=false end end
+        end
+    end
+    local boxCFrame,boxSize=clone:GetBoundingBox(); local focus=boxCFrame.Position+Vector3.new(0,boxSize.Y*.08,0)
+    previewCamera.CFrame=CFrame.lookAt(focus+Vector3.new(0,1.1,7.5),focus)
+end
+
+local function refreshCategory(itemList, itemName, equip)
+    for _,v in ipairs(itemList:GetChildren()) do if v:IsA("TextButton") then v:Destroy() end end
+    local category=Config.Categories[currentCategory]
+    for index,entry in ipairs(category.Items) do
+        local b=button(itemList,entry.Name,UDim2.new(1,0,0,38),UDim2.new())
+        b.LayoutOrder=index
+        if selectedId==entry.Id then b.BackgroundColor3=Color3.fromRGB(47,57,71) end
+        connectUI(b.Activated,function()
+            selectedId=entry.Id; itemName.Text=entry.Name; equip.Text="EQUIPAR"; refreshCategory(itemList,itemName,equip); updatePreview(); cameraToWardrobe()
+        end)
+    end
+    local chosenName=nil
+    if selectedId then for _,entry in ipairs(category.Items) do if entry.Id==selectedId then chosenName=entry.Name break end end end
+    itemName.Text=chosenName or "Selecione um item"
+end
+
+local function closeGui()
+    if not open then return end
+    open=false
+    if cameraTween then cameraTween:Cancel() end
+    if gui then gui:Destroy(); gui=nil end
+    clearUIConnections()
+    camera.CameraType=oldCameraType or Enum.CameraType.Custom
+    camera.CameraSubject=oldCameraSubject or (player.Character and player.Character:FindFirstChildOfClass("Humanoid"))
+    if oldCameraCFrame then camera.CFrame=oldCameraCFrame end
+    if oldFov then camera.FieldOfView=oldFov end
+end
+local function openGui()
+    if open then return end
+    local char=player.Character; if not char then return end
+    open=true
+    oldCameraType=camera.CameraType; oldCameraSubject=camera.CameraSubject; oldCameraCFrame=camera.CFrame; oldFov=camera.FieldOfView
+    local ok,data=pcall(function() return GetData:InvokeServer() end); saved=(ok and type(data)=="table") and data or {}
+    currentCategory=1; selectedId=nil
+    local root,list,itemList,close,clear,equip,itemName=buildGui()
+    connectUI(close.Activated,closeGui)
+    connectUI(clear.Activated,function() ClearEvent:FireServer(); selectedId=nil; itemName.Text="Acessórios removidos"; updatePreview() end)
+    connectUI(equip.Activated,function()
+        if selectedId then
+            local key=Config.Categories[currentCategory].Key
+            if saved[key]==selectedId then RemoveEvent:FireServer(key); saved[key]=nil; equip.Text="EQUIPAR"
+            else ApplyEvent:FireServer(selectedId); saved[key]=selectedId; equip.Text="EQUIPADO ✓" end
+        end
+    end)
+    for i,category in ipairs(Config.Categories) do
+        local b=button(list,category.Name,UDim2.new(1,0,0,42),UDim2.new()); b.LayoutOrder=i
+        connectUI(b.Activated,function()
+            currentCategory=i; selectedId=nil; refreshCategory(itemList,itemName,equip); updatePreview(); cameraToWardrobe()
+            for _,child in ipairs(list:GetChildren()) do if child:IsA("TextButton") then child.BackgroundColor3=COLORS.panel2 end end
+            b.BackgroundColor3=Color3.fromRGB(47,57,71)
+        end)
+    end
+    refreshCategory(itemList,itemName,equip); updatePreview()
+    camera.CameraType=Enum.CameraType.Scriptable; cameraToWardrobe()
+end
+
+connect(ProximityPromptService.PromptTriggered,function(prompt,who)
+    if who and who~=player then return end
+    local part=prompt and prompt.Parent
+    if part and part:IsA("BasePart") and part.Name==Config.PromptPartName and part.Parent==workspace then
+        if open then closeGui() else openGui() end
+    end
+end)
+connect(UserInputService.InputBegan,function(input,processed)
+    if processed or not open then return end
+    if input.KeyCode==Enum.KeyCode.Escape or input.KeyCode==Enum.KeyCode.ButtonB then closeGui() end
+end)
+player.CharacterAdded:Connect(function()
+    if open then closeGui() end
+end)
+</ProtectedString>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

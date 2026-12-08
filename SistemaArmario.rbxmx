@@ -1,0 +1,876 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<Item class="Model" referent="RBX0">
+		<Properties>
+			<string name="Name">SistemaArmario</string>
+			<bool name="LevelOfDetail">0</bool>
+			<CoordinateFrame name="ModelMeshCFrame">
+				<X>0</X><Y>0</Y><Z>0</Z>
+				<R00>1</R00><R01>0</R01><R02>0</R02>
+				<R10>0</R10><R11>1</R11><R12>0</R12>
+				<R20>0</R20><R21>0</R21><R22>1</R22>
+			</CoordinateFrame>
+			<SharedString name="ModelMeshData"></SharedString>
+			<Vector3 name="ModelMeshSize"><X>0</X><Y>0</Y><Z>0</Z></Vector3>
+			<int name="ModelStreamingMode">0</int>
+			<bool name="NeedsPivotMigration">false</bool>
+			<Ref name="PrimaryPart">null</Ref>
+			<float name="ScaleFactor">1</float>
+			<token name="WorldPivotKey">0</token>
+		</Properties>
+
+		<!-- SETUP SCRIPT -->
+		<Item class="Script" referent="RBX1">
+			<Properties>
+				<string name="Name">Setup</string>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><url></url></Content>
+				<token name="RunContext">0</token>
+				<ProtectedString name="Source"><![CDATA[
+--[[
+	Setup Script - Sistema de Armário
+	Coloque este Model em ServerScriptService ou Workspace.
+	Ele organiza automaticamente os objetos nos serviços corretos.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local model = script.Parent
+
+-- Pastas internas do modelo
+local modulesSource = model:WaitForChild("Modules")
+local remotesSource = model:WaitForChild("Remotes")
+local serverSource = model:WaitForChild("Server")
+local clientSource = model:WaitForChild("Client")
+
+-- 1. Modules -> ReplicatedStorage.ArmarioModules
+local modulesFolder = ReplicatedStorage:FindFirstChild("ArmarioModules")
+if not modulesFolder then
+	modulesFolder = Instance.new("Folder")
+	modulesFolder.Name = "ArmarioModules"
+	modulesFolder.Parent = ReplicatedStorage
+end
+
+for _, child in ipairs(modulesSource:GetChildren()) do
+	local existing = modulesFolder:FindFirstChild(child.Name)
+	if existing then existing:Destroy() end
+	child:Clone().Parent = modulesFolder
+end
+
+-- 2. Remotes -> ReplicatedStorage.ArmarioRemotes
+local remotesFolder = ReplicatedStorage:FindFirstChild("ArmarioRemotes")
+if not remotesFolder then
+	remotesFolder = Instance.new("Folder")
+	remotesFolder.Name = "ArmarioRemotes"
+	remotesFolder.Parent = ReplicatedStorage
+end
+
+for _, child in ipairs(remotesSource:GetChildren()) do
+	local existing = remotesFolder:FindFirstChild(child.Name)
+	if existing then existing:Destroy() end
+	child:Clone().Parent = remotesFolder
+end
+
+-- 3. Server Handler -> ServerScriptService
+local serverScript = serverSource:FindFirstChild("ServerHandler")
+if serverScript then
+	local existing = ServerScriptService:FindFirstChild("ArmarioServerHandler")
+	if existing then existing:Destroy() end
+	local clone = serverScript:Clone()
+	clone.Name = "ArmarioServerHandler"
+	clone.Parent = ServerScriptService
+end
+
+-- 4. Client -> StarterPlayerScripts
+local clientScript = clientSource:FindFirstChild("ClientArmario")
+if clientScript then
+	local starterScripts = StarterPlayer:FindFirstChild("StarterPlayerScripts")
+	if starterScripts then
+		local existing = starterScripts:FindFirstChild("ArmarioClient")
+		if existing then existing:Destroy() end
+		local clone = clientScript:Clone()
+		clone.Name = "ArmarioClient"
+		clone.Parent = starterScripts
+	end
+end
+
+print("[Armario] Sistema instalado com sucesso!")
+print("[Armario] Crie no Workspace: Part chamada 'armário' com um ProximityPrompt dentro.")
+print("[Armario] O sistema detectará automaticamente e conectará a interação.")
+
+]]></ProtectedString>
+			</Properties>
+		</Item>
+
+		<!-- MODULES FOLDER -->
+		<Item class="Folder" referent="RBX2">
+			<Properties>
+				<string name="Name">Modules</string>
+			</Properties>
+			<Item class="ModuleScript" referent="RBX3">
+				<Properties>
+					<string name="Name">Config</string>
+					<Content name="LinkedSource"><url></url></Content>
+					<ProtectedString name="Source"><![CDATA[
+--[[
+	Config Module - Sistema de Armário
+	Edite os AssetIds com os IDs reais dos seus itens do catálogo Roblox.
+]]
+
+local Config = {}
+
+Config.Categories = {
+	"Camisas",
+	"Calças",
+	"Acessórios"
+}
+
+-- Tipos suportados: "Shirt", "Pants", "Accessory"
+Config.Items = {
+	-- CAMISAS
+	{
+		Id = "shirt_moto",
+		Name = "Camisa Moto Azul",
+		Category = "Camisas",
+		Type = "Shirt",
+		AssetId = 144076358
+	},
+	{
+		Id = "shirt_jacket",
+		Name = "Jaqueta ROBLOX",
+		Category = "Camisas",
+		Type = "Shirt",
+		AssetId = 607785314
+	},
+	{
+		Id = "shirt_striped",
+		Name = "Camisa Listrada",
+		Category = "Camisas",
+		Type = "Shirt",
+		AssetId = 144076436
+	},
+	{
+		Id = "shirt_green",
+		Name = "Camisa Verde",
+		Category = "Camisas",
+		Type = "Shirt",
+		AssetId = 855766176
+	},
+
+	-- CALÇAS
+	{
+		Id = "pants_green",
+		Name = "Calça Verde Escura",
+		Category = "Calças",
+		Type = "Pants",
+		AssetId = 144076760
+	},
+	{
+		Id = "pants_beautiful",
+		Name = "Calça Beautiful You",
+		Category = "Calças",
+		Type = "Pants",
+		AssetId = 398634487
+	},
+	{
+		Id = "pants_black",
+		Name = "Calça Preta",
+		Category = "Calças",
+		Type = "Pants",
+		AssetId = 398633812
+	},
+	{
+		Id = "pants_ripped",
+		Name = "Calça Rasgada",
+		Category = "Calças",
+		Type = "Pants",
+		AssetId = 398635338
+	},
+
+	-- ACESSÓRIOS (exemplos - substitua pelos seus AssetIds de Accessory)
+	{
+		Id = "acc_example1",
+		Name = "Chapéu Exemplo",
+		Category = "Acessórios",
+		Type = "Accessory",
+		AssetId = 0 -- Coloque um AssetId válido de Accessory aqui
+	},
+}
+
+function Config.GetItemsByCategory(category)
+	local list = {}
+	for _, item in ipairs(Config.Items) do
+		if item.Category == category then
+			table.insert(list, item)
+		end
+	end
+	return list
+end
+
+function Config.GetItemById(id)
+	for _, item in ipairs(Config.Items) do
+		if item.Id == id then
+			return item
+		end
+	end
+	return nil
+end
+
+return Config
+
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+
+		<!-- REMOTES FOLDER -->
+		<Item class="Folder" referent="RBX4">
+			<Properties>
+				<string name="Name">Remotes</string>
+			</Properties>
+			<Item class="RemoteEvent" referent="RBX5">
+				<Properties>
+					<string name="Name">EquipItem</string>
+				</Properties>
+			</Item>
+			<Item class="RemoteEvent" referent="RBX6">
+				<Properties>
+					<string name="Name">UnequipItem</string>
+				</Properties>
+			</Item>
+		</Item>
+
+		<!-- SERVER FOLDER -->
+		<Item class="Folder" referent="RBX7">
+			<Properties>
+				<string name="Name">Server</string>
+			</Properties>
+			<Item class="Script" referent="RBX8">
+				<Properties>
+					<string name="Name">ServerHandler</string>
+					<bool name="Disabled">false</bool>
+					<Content name="LinkedSource"><url></url></Content>
+					<token name="RunContext">0</token>
+					<ProtectedString name="Source"><![CDATA[
+--[[
+	Server Handler - Sistema de Armário
+	Aplica as roupas no personagem do jogador de forma segura.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local remotesFolder = ReplicatedStorage:WaitForChild("ArmarioRemotes", 30)
+if not remotesFolder then
+	warn("[Armario] Remotes não encontrados.")
+	return
+end
+
+local EquipItem = remotesFolder:WaitForChild("EquipItem")
+local UnequipItem = remotesFolder:WaitForChild("UnequipItem")
+
+local function applyClothing(character, itemType, assetId)
+	if not character or not character:FindFirstChildOfClass("Humanoid") then return end
+	if assetId == 0 or assetId == nil then return end
+
+	if itemType == "Shirt" then
+		local shirt = character:FindFirstChildOfClass("Shirt")
+		if not shirt then
+			shirt = Instance.new("Shirt")
+			shirt.Name = "Shirt"
+			shirt.Parent = character
+		end
+		shirt.ShirtTemplate = "rbxassetid://" .. tostring(assetId)
+	elseif itemType == "Pants" then
+		local pants = character:FindFirstChildOfClass("Pants")
+		if not pants then
+			pants = Instance.new("Pants")
+			pants.Name = "Pants"
+			pants.Parent = character
+		end
+		pants.PantsTemplate = "rbxassetid://" .. tostring(assetId)
+	elseif itemType == "Accessory" then
+		-- Para acessórios simples: remove acessórios antigos do mesmo tipo se necessário
+		-- Em produção use InsertService ou HumanoidDescription para melhor resultado
+		pcall(function()
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				-- Limpa acessórios existentes de cabeça para exemplo
+				for _, acc in ipairs(character:GetChildren()) do
+					if acc:IsA("Accessory") and acc.AccessoryType == Enum.AccessoryType.Hat then
+						acc:Destroy()
+					end
+				end
+			end
+		end)
+	end
+end
+
+EquipItem.OnServerEvent:Connect(function(player, itemData)
+	if typeof(itemData) ~= "table" then return end
+	if not itemData.Type or not itemData.AssetId then return end
+
+	local character = player.Character
+	if not character then return end
+
+	applyClothing(character, itemData.Type, itemData.AssetId)
+end)
+
+UnequipItem.OnServerEvent:Connect(function(player, itemType)
+	if typeof(itemType) ~= "string" then return end
+	local character = player.Character
+	if not character then return end
+
+	if itemType == "Shirt" then
+		local shirt = character:FindFirstChildOfClass("Shirt")
+		if shirt then shirt:Destroy() end
+	elseif itemType == "Pants" then
+		local pants = character:FindFirstChildOfClass("Pants")
+		if pants then pants:Destroy() end
+	end
+end)
+
+print("[Armario] Server Handler carregado.")
+
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+
+		<!-- CLIENT FOLDER -->
+		<Item class="Folder" referent="RBX9">
+			<Properties>
+				<string name="Name">Client</string>
+			</Properties>
+			<Item class="LocalScript" referent="RBX10">
+				<Properties>
+					<string name="Name">ClientArmario</string>
+					<bool name="Disabled">false</bool>
+					<Content name="LinkedSource"><url></url></Content>
+					<ProtectedString name="Source"><![CDATA[
+--[[
+	Client Armario - Sistema completo de armário
+	- Detecta a Part "armário" + ProximityPrompt no Workspace
+	- Abre UI + transição de câmera 3D
+	- Categorias, preview e equipar
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Aguarda módulos e remotes
+local modules = ReplicatedStorage:WaitForChild("ArmarioModules", 30)
+local remotes = ReplicatedStorage:WaitForChild("ArmarioRemotes", 30)
+if not modules or not remotes then
+	warn("[Armario] Módulos ou Remotes não encontrados. Verifique a instalação.")
+	return
+end
+
+local Config = require(modules:WaitForChild("Config"))
+local EquipItem = remotes:WaitForChild("EquipItem")
+local UnequipItem = remotes:WaitForChild("UnequipItem")
+
+-- Estado
+local isOpen = false
+local currentCategory = Config.Categories[1]
+local selectedItem = nil
+local originalCameraType = nil
+local originalCameraCFrame = nil
+local cameraConnection = nil
+
+-- UI References
+local screenGui = nil
+local mainFrame = nil
+local categoryContainer = nil
+local itemsScrolling = nil
+local previewViewport = nil
+local equipButton = nil
+local closeButton = nil
+local titleLabel = nil
+
+-------------------------------------------------
+-- CONSTRUÇÃO DA INTERFACE
+-------------------------------------------------
+local function createUI()
+	if screenGui then return end
+
+	screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "ArmarioUI"
+	screenGui.ResetOnSpawn = false
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screenGui.IgnoreGuiInset = true
+	screenGui.Enabled = false
+	screenGui.Parent = playerGui
+
+	-- Fundo semi-transparente
+	local bg = Instance.new("Frame")
+	bg.Name = "Background"
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	bg.BackgroundTransparency = 0.45
+	bg.BorderSizePixel = 0
+	bg.Parent = screenGui
+
+	-- Frame principal
+	mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	mainFrame.Position = UDim2.fromScale(0.5, 0.5)
+	mainFrame.Size = UDim2.fromScale(0.85, 0.8)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+	mainFrame.BorderSizePixel = 0
+	mainFrame.Parent = screenGui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 16)
+	corner.Parent = mainFrame
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(80, 80, 100)
+	stroke.Thickness = 2
+	stroke.Parent = mainFrame
+
+	-- Título
+	titleLabel = Instance.new("TextLabel")
+	titleLabel.Name = "Title"
+	titleLabel.Size = UDim2.new(1, -40, 0, 50)
+	titleLabel.Position = UDim2.new(0, 20, 0, 10)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Text = "ARMÁRIO"
+	titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	titleLabel.TextSize = 28
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.Parent = mainFrame
+
+	-- Botão Fechar
+	closeButton = Instance.new("TextButton")
+	closeButton.Name = "Close"
+	closeButton.AnchorPoint = Vector2.new(1, 0)
+	closeButton.Position = UDim2.new(1, -15, 0, 12)
+	closeButton.Size = UDim2.fromOffset(40, 40)
+	closeButton.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+	closeButton.Text = "X"
+	closeButton.TextColor3 = Color3.new(1, 1, 1)
+	closeButton.TextSize = 20
+	closeButton.Font = Enum.Font.GothamBold
+	closeButton.Parent = mainFrame
+
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(0, 8)
+	closeCorner.Parent = closeButton
+
+	-- Container de categorias (lado esquerdo)
+	categoryContainer = Instance.new("Frame")
+	categoryContainer.Name = "Categories"
+	categoryContainer.Position = UDim2.new(0, 20, 0, 70)
+	categoryContainer.Size = UDim2.new(0, 160, 1, -90)
+	categoryContainer.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+	categoryContainer.BorderSizePixel = 0
+	categoryContainer.Parent = mainFrame
+
+	local catCorner = Instance.new("UICorner")
+	catCorner.CornerRadius = UDim.new(0, 10)
+	catCorner.Parent = categoryContainer
+
+	local catLayout = Instance.new("UIListLayout")
+	catLayout.Padding = UDim.new(0, 8)
+	catLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	catLayout.Parent = categoryContainer
+
+	local catPadding = Instance.new("UIPadding")
+	catPadding.PaddingTop = UDim.new(0, 10)
+	catPadding.PaddingLeft = UDim.new(0, 10)
+	catPadding.PaddingRight = UDim.new(0, 10)
+	catPadding.Parent = categoryContainer
+
+	-- Área de itens
+	itemsScrolling = Instance.new("ScrollingFrame")
+	itemsScrolling.Name = "Items"
+	itemsScrolling.Position = UDim2.new(0, 200, 0, 70)
+	itemsScrolling.Size = UDim2.new(0.45, 0, 1, -140)
+	itemsScrolling.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+	itemsScrolling.BorderSizePixel = 0
+	itemsScrolling.ScrollBarThickness = 6
+	itemsScrolling.CanvasSize = UDim2.new(0, 0, 0, 0)
+	itemsScrolling.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	itemsScrolling.Parent = mainFrame
+
+	local itemsCorner = Instance.new("UICorner")
+	itemsCorner.CornerRadius = UDim.new(0, 10)
+	itemsCorner.Parent = itemsScrolling
+
+	local itemsLayout = Instance.new("UIGridLayout")
+	itemsLayout.CellSize = UDim2.fromOffset(120, 140)
+	itemsLayout.CellPadding = UDim2.fromOffset(10, 10)
+	itemsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	itemsLayout.Parent = itemsScrolling
+
+	local itemsPad = Instance.new("UIPadding")
+	itemsPad.PaddingTop = UDim.new(0, 10)
+	itemsPad.PaddingLeft = UDim.new(0, 10)
+	itemsPad.PaddingRight = UDim.new(0, 10)
+	itemsPad.PaddingBottom = UDim.new(0, 10)
+	itemsPad.Parent = itemsScrolling
+
+	-- Preview Viewport
+	local previewFrame = Instance.new("Frame")
+	previewFrame.Name = "PreviewFrame"
+	previewFrame.AnchorPoint = Vector2.new(1, 0)
+	previewFrame.Position = UDim2.new(1, -20, 0, 70)
+	previewFrame.Size = UDim2.new(0.32, 0, 1, -140)
+	previewFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+	previewFrame.BorderSizePixel = 0
+	previewFrame.Parent = mainFrame
+
+	local prevCorner = Instance.new("UICorner")
+	prevCorner.CornerRadius = UDim.new(0, 10)
+	prevCorner.Parent = previewFrame
+
+	previewViewport = Instance.new("ViewportFrame")
+	previewViewport.Name = "Viewport"
+	previewViewport.Size = UDim2.fromScale(1, 1)
+	previewViewport.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+	previewViewport.BorderSizePixel = 0
+	previewViewport.Parent = previewFrame
+
+	local vpCorner = Instance.new("UICorner")
+	vpCorner.CornerRadius = UDim.new(0, 10)
+	vpCorner.Parent = previewViewport
+
+	-- Botão Equipar
+	equipButton = Instance.new("TextButton")
+	equipButton.Name = "Equip"
+	equipButton.AnchorPoint = Vector2.new(0.5, 1)
+	equipButton.Position = UDim2.new(0.5, 0, 1, -20)
+	equipButton.Size = UDim2.new(0.4, 0, 0, 50)
+	equipButton.BackgroundColor3 = Color3.fromRGB(40, 140, 80)
+	equipButton.Text = "EQUIPAR"
+	equipButton.TextColor3 = Color3.new(1, 1, 1)
+	equipButton.TextSize = 20
+	equipButton.Font = Enum.Font.GothamBold
+	equipButton.Parent = mainFrame
+
+	local equipCorner = Instance.new("UICorner")
+	equipCorner.CornerRadius = UDim.new(0, 10)
+	equipCorner.Parent = equipButton
+
+	-- Cria botões de categoria
+	for i, catName in ipairs(Config.Categories) do
+		local btn = Instance.new("TextButton")
+		btn.Name = catName
+		btn.Size = UDim2.new(1, 0, 0, 42)
+		btn.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+		btn.Text = catName
+		btn.TextColor3 = Color3.new(1, 1, 1)
+		btn.TextSize = 16
+		btn.Font = Enum.Font.GothamMedium
+		btn.LayoutOrder = i
+		btn.Parent = categoryContainer
+
+		local btnCorner = Instance.new("UICorner")
+		btnCorner.CornerRadius = UDim.new(0, 8)
+		btnCorner.Parent = btn
+
+		btn.MouseButton1Click:Connect(function()
+			currentCategory = catName
+			populateItems()
+			updateCategoryHighlight()
+		end)
+	end
+
+	updateCategoryHighlight()
+	populateItems()
+
+	-- Eventos
+	closeButton.MouseButton1Click:Connect(closeArmario)
+	equipButton.MouseButton1Click:Connect(function()
+		if selectedItem then
+			equipSelected()
+		end
+	end)
+end
+
+function updateCategoryHighlight()
+	for _, child in ipairs(categoryContainer:GetChildren()) do
+		if child:IsA("TextButton") then
+			if child.Name == currentCategory then
+				child.BackgroundColor3 = Color3.fromRGB(70, 110, 200)
+			else
+				child.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+			end
+		end
+	end
+end
+
+function populateItems()
+	-- Limpa itens anteriores
+	for _, child in ipairs(itemsScrolling:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+
+	local items = Config.GetItemsByCategory(currentCategory)
+	for i, item in ipairs(items) do
+		local btn = Instance.new("TextButton")
+		btn.Name = item.Id
+		btn.Size = UDim2.fromOffset(120, 140)
+		btn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+		btn.Text = ""
+		btn.LayoutOrder = i
+		btn.Parent = itemsScrolling
+
+		local btnCorner = Instance.new("UICorner")
+		btnCorner.CornerRadius = UDim.new(0, 8)
+		btnCorner.Parent = btn
+
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.Size = UDim2.new(1, -8, 0, 40)
+		nameLabel.Position = UDim2.new(0, 4, 1, -44)
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.Text = item.Name
+		nameLabel.TextColor3 = Color3.new(1, 1, 1)
+		nameLabel.TextSize = 13
+		nameLabel.Font = Enum.Font.Gotham
+		nameLabel.TextWrapped = true
+		nameLabel.Parent = btn
+
+		local icon = Instance.new("TextLabel")
+		icon.Size = UDim2.new(1, 0, 0, 70)
+		icon.Position = UDim2.new(0, 0, 0, 10)
+		icon.BackgroundTransparency = 1
+		icon.Text = item.Type == "Shirt" and "👕" or (item.Type == "Pants" and "👖" or "🎩")
+		icon.TextSize = 40
+		icon.Parent = btn
+
+		btn.MouseButton1Click:Connect(function()
+			selectedItem = item
+			updatePreview(item)
+			-- Highlight
+			for _, other in ipairs(itemsScrolling:GetChildren()) do
+				if other:IsA("TextButton") then
+					other.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+				end
+			end
+			btn.BackgroundColor3 = Color3.fromRGB(70, 110, 200)
+		end)
+	end
+end
+
+-------------------------------------------------
+-- PREVIEW
+-------------------------------------------------
+local previewWorld = nil
+local previewCamera = nil
+
+function updatePreview(item)
+	if not previewViewport then return end
+
+	-- Limpa
+	for _, child in ipairs(previewViewport:GetChildren()) do
+		child:Destroy()
+	end
+
+	local character = player.Character
+	if not character then return end
+
+	local clone = character:Clone()
+	-- Remove scripts e humanoid control
+	for _, desc in ipairs(clone:GetDescendants()) do
+		if desc:IsA("BaseScript") or desc:IsA("LocalScript") then
+			desc:Destroy()
+		end
+	end
+	local hum = clone:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+
+	-- Aplica o item no clone
+	if item.Type == "Shirt" then
+		local shirt = clone:FindFirstChildOfClass("Shirt") or Instance.new("Shirt", clone)
+		shirt.ShirtTemplate = "rbxassetid://" .. tostring(item.AssetId)
+	elseif item.Type == "Pants" then
+		local pants = clone:FindFirstChildOfClass("Pants") or Instance.new("Pants", clone)
+		pants.PantsTemplate = "rbxassetid://" .. tostring(item.AssetId)
+	end
+
+	local worldModel = Instance.new("WorldModel")
+	worldModel.Parent = previewViewport
+	clone.Parent = worldModel
+
+	local hrp = clone:FindFirstChild("HumanoidRootPart") or clone.PrimaryPart
+	if hrp then
+		clone:PivotTo(CFrame.new(0, 0, 0))
+	end
+
+	previewCamera = Instance.new("Camera")
+	previewCamera.FieldOfView = 50
+	previewCamera.Parent = previewViewport
+	previewViewport.CurrentCamera = previewCamera
+
+	local head = clone:FindFirstChild("Head")
+	local target = head and head.Position or Vector3.new(0, 1.5, 0)
+	previewCamera.CFrame = CFrame.lookAt(Vector3.new(0, 1.5, -4.5), target)
+end
+
+-------------------------------------------------
+-- CÂMERA 3D
+-------------------------------------------------
+local function setCameraFocus()
+	local character = player.Character
+	if not character then return end
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	local camera = workspace.CurrentCamera
+	originalCameraType = camera.CameraType
+	originalCameraCFrame = camera.CFrame
+
+	camera.CameraType = Enum.CameraType.Scriptable
+
+	local lookAt = hrp.Position + Vector3.new(0, 1.4, 0)
+	local camPos = lookAt + (hrp.CFrame.LookVector * -5.5) + Vector3.new(0, 0.8, 0)
+
+	local targetCFrame = CFrame.lookAt(camPos, lookAt)
+
+	local tween = TweenService:Create(camera, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		CFrame = targetCFrame
+	})
+	tween:Play()
+end
+
+local function restoreCamera()
+	local camera = workspace.CurrentCamera
+	if originalCameraType then
+		camera.CameraType = originalCameraType
+	else
+		camera.CameraType = Enum.CameraType.Custom
+	end
+	originalCameraType = nil
+	originalCameraCFrame = nil
+end
+
+-------------------------------------------------
+-- ABRIR / FECHAR
+-------------------------------------------------
+function openArmario()
+	if isOpen then return end
+	isOpen = true
+
+	createUI()
+	screenGui.Enabled = true
+	setCameraFocus()
+	populateItems()
+	selectedItem = nil
+end
+
+function closeArmario()
+	if not isOpen then return end
+	isOpen = false
+
+	if screenGui then
+		screenGui.Enabled = false
+	end
+	restoreCamera()
+	selectedItem = nil
+end
+
+function equipSelected()
+	if not selectedItem then return end
+
+	-- Aplica localmente para feedback imediato
+	local character = player.Character
+	if character then
+		if selectedItem.Type == "Shirt" then
+			local shirt = character:FindFirstChildOfClass("Shirt") or Instance.new("Shirt", character)
+			shirt.ShirtTemplate = "rbxassetid://" .. tostring(selectedItem.AssetId)
+		elseif selectedItem.Type == "Pants" then
+			local pants = character:FindFirstChildOfClass("Pants") or Instance.new("Pants", character)
+			pants.PantsTemplate = "rbxassetid://" .. tostring(selectedItem.AssetId)
+		end
+	end
+
+	-- Envia para o servidor
+	EquipItem:FireServer({
+		Type = selectedItem.Type,
+		AssetId = selectedItem.AssetId,
+		Id = selectedItem.Id
+	})
+
+	-- Feedback visual no botão
+	local oldText = equipButton.Text
+	equipButton.Text = "EQUIPADO!"
+	equipButton.BackgroundColor3 = Color3.fromRGB(30, 100, 50)
+	task.delay(1.2, function()
+		if equipButton then
+			equipButton.Text = oldText
+			equipButton.BackgroundColor3 = Color3.fromRGB(40, 140, 80)
+		end
+	end)
+end
+
+-------------------------------------------------
+-- CONEXÃO COM O ARMÁRIO FÍSICO
+-------------------------------------------------
+local function setupProximity()
+	local armarioPart = workspace:WaitForChild("armário", 120)
+	if not armarioPart then
+		warn("[Armario] Part 'armário' não encontrada no Workspace após 120s. Crie-a manualmente.")
+		return
+	end
+
+	local prompt = armarioPart:WaitForChild("ProximityPrompt", 10)
+	if not prompt then
+		warn("[Armario] ProximityPrompt não encontrado dentro da Part 'armário'.")
+		return
+	end
+
+	-- Garante configurações boas para PC e Mobile
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 10
+	prompt.ActionText = "Abrir Armário"
+	prompt.ObjectText = "Armário"
+
+	prompt.Triggered:Connect(function(triggerPlayer)
+		if triggerPlayer == player then
+			if isOpen then
+				closeArmario()
+			else
+				openArmario()
+			end
+		end
+	end)
+
+	print("[Armario] Conectado ao ProximityPrompt com sucesso.")
+end
+
+-- Inicialização
+task.spawn(setupProximity)
+
+-- Fecha com ESC
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.Escape and isOpen then
+		closeArmario()
+	end
+end)
+
+print("[Armario] Client carregado. Aguardando Part 'armário' no Workspace.")
+
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+
+	</Item>
+</roblox>
